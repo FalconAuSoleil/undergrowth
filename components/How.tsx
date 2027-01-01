@@ -20,8 +20,8 @@ const STEPS: { job: string; model: string; does: string; show?: ReactNode }[] = 
     job: "Listen", model: "gemini-transcribe-1", does: "It writes down what people say in each video. So we compare the words people say, not only the titles.",
     show: <><div className="pair"><Clip title="My evening in town" /><Clip title="Please watch this" /></div><p className="soft">Two different titles, but the same words in the video.</p></>,
   },
-  { job: "Watch", model: "gemini-embedding-2", does: "It looks at key pictures from each video. So we find the same video again, even cropped or with new text on it." },
-  { job: "Compare", model: "gemini-embedding-2", does: "It turns texts and pictures into numbers. Close numbers mean close posts, even in two languages." },
+  { job: "Watch", model: "gemini-embedding-2", does: "It turns the pictures of each video into numbers. Close numbers mean close posts, even when someone cropped the video." },
+  { job: "Read", model: "gemini-embedding-2", does: "It turns the text of each post into numbers. Close numbers mean close posts, even in different languages." },
   { job: "Check", model: "gemini-decision-2", does: "It takes two close posts and answers one question, for example “Is it the same video?” It gives a score. Under 90%, the answer is no." },
 ];
 
