@@ -2,6 +2,8 @@
 
 **What do people post about this story? Do some accounts push it together? How big is it?**
 
+![The home page: a search box above an island full of sunflowers](docs/home.jpg)
+
 Type a news story, or paste a YouTube link. We find public posts about it on TikTok, Instagram, YouTube and Facebook. Each post becomes a flower on a 3D island, and each theme has its own garden.
 
 - **Sunflowers**: people who post on their own.
@@ -9,7 +11,14 @@ Type a news story, or paste a YouTube link. We find public posts about it on Tik
 - **Daisies**: news articles.
 - **A taller flower** was seen by more people. When a network hides the views, we use the likes.
 
+![The island from above: four themes, each with its views and the part that comes from groups](docs/field.jpg)
+*An example with invented posts.*
+
 Then look underground. The accounts of a group share a root, even when they are on different networks. The deeper a group is, the less ordinary it looks.
+
+![Under the island: eight groups of accounts, the less ordinary ones deeper](docs/underground.jpg)
+![The card of one group: its views, what its accounts did, and two of its posts](docs/group.jpg)
+*The same example. The posts, the accounts and the numbers are invented.*
 
 Made for *Build the future with the Gemini API: New Year Virtual Hackathon*, January 2027.
 
@@ -38,7 +47,7 @@ You can also keep one network: click its logo.
 
 | Step | Model | Job |
 | --- | --- | --- |
-| Search engine | `gemini-helium` | Reads the request, or watches a YouTube video. Writes the searches in the languages of the story, with the words of each side, and a list of names for the listener. We refuse a request about a private person. |
+| Search engine | `gemini-helium` | Reads the request, or watches a YouTube video. Writes the searches in the languages of the story, with the words of each side, and a list of names for the listener. Apify, the YouTube API and Google News then run these searches and bring the posts. We refuse a request about a private person. |
 | Listen | `gemini-transcribe-1` | Writes down what people say, and the second when each word starts. YouTube only gives an address, so `gemini-3.5-flash-lite` opens it, sound only. |
 | Watch | `gemini-embedding-2` | Turns the key pictures of each video into numbers. On YouTube, it uses the cover picture. |
 | Read | `gemini-embedding-2` | Turns the text of each post into numbers, in one space for all languages. |
