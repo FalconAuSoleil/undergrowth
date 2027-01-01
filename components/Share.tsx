@@ -8,12 +8,14 @@ const n = (v: number) => v.toLocaleString("en-US");
 export function Share({ field, network }: { field: Field; network: Platform | null }) {
   const m = measure(field, network);
   if (m.thin) return <p className="found">Only {n(m.posts)} posts. Too few to look for groups.</p>;
+  const serious = m.slices.some((x) => x.kind === "warning");
+  const alone = m.slices.every((x) => x.kind === "own");
   return (
     <div className="share" role="img" aria-label={tell(field, network).join(" ")}>
       <p><b>{m.views ? `${tiny(m.views)} views` : `${n(m.posts)} ${m.posts === 1 ? "post" : "posts"}`}</b>{m.views && <span>{n(m.posts)} {m.posts === 1 ? "post" : "posts"}</span>}</p>
       {/* A very small share stays visible. */}
-      <div className="bar">{m.part > 0 && <i style={{ flexBasis: `max(6px, ${(m.part * 100).toFixed(1)}%)` }} />}<i /></div>
-      <p className="keys">{m.part > 0 ? <><span>{m.percent} from groups</span><span>people on their own</span></> : <span className="alone">No group found</span>}</p>
+      <div className="bar">{m.slices.map((x) => <i key={x.kind} className={x.kind} style={{ flex: `${x.part} 1 6px` }} />)}</div>
+      <p className="keys">{alone ? <span className="own">No group found</span> : m.slices.map((x) => <span key={x.kind} className={x.kind}>{x.percent.replace("less than ", "<")} {x.kind === "own" ? "alone" : x.kind === "warning" ? "warning signs" : serious ? "other groups" : "from groups"}</span>)}</p>
     </div>
   );
 }

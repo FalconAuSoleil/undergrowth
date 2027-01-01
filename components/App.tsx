@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Field, GrowEvent, Platform, Post } from "@/lib/types";
 import { percent, split, weigh } from "@/lib/detect/impact";
-import { measure } from "@/lib/detect/verdict";
 import { lines } from "@/lib/lines";
 import { NAME, tiny } from "@/lib/words";
 import type { Pin, World } from "@/world/world";
@@ -206,7 +205,6 @@ export function App({ cases }: { cases: CaseCard[] }) {
 
   const active = field?.groups.find((g) => g.id === group);
   const groups = field?.groups.length ?? 0;
-  const warned = field ? measure(field).warned : 0;
   const crowd = field ? signed(field.groups).size < groups : false;
   const graded = new Set(field?.groups.map((g) => g.level)).size > 1;
 
@@ -273,7 +271,6 @@ export function App({ cases }: { cases: CaseCard[] }) {
           </div>
           <div className="row">
             <button className={`btn ${groups ? "wire" : ""}`} onClick={under}>{groups ? `See the ${groups === 1 ? "group" : `${groups} groups`}` : "Look underground"}</button>
-            {warned > 0 && <span className="look">{warned} with warning signs</span>}
           </div>
         </section>
       )}

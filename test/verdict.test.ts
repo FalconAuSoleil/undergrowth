@@ -36,9 +36,9 @@ describe("the result", () => {
   it("gives the bar the same numbers as the sentence", () => {
     const ps = posts(100, 100_000);
     const f = { posts: ps, groups: [group(ps.slice(0, 4), "warning"), group(ps.slice(10, 16))] };
-    expect(measure(f)).toMatchObject({ percent: "10%", warned: 1, thin: false });
-    expect(measure(f).part).toBeCloseTo(0.1);
+    expect(measure(f).slices.map((x) => [x.kind, x.percent])).toEqual([["warning", "4%"], ["groups", "6%"], ["own", "90%"]]);
+    expect(measure(f).slices.reduce((v, x) => v + x.part, 0)).toBeCloseTo(1);
     expect(tell(f)[1]).toContain("10%");
-    expect(measure({ posts: [], groups: [] })).toMatchObject({ part: 0, thin: true });
+    expect(measure({ posts: [], groups: [] })).toMatchObject({ slices: [], thin: true });
   });
 });

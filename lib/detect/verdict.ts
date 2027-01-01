@@ -7,17 +7,22 @@ const MIN = 25;
 
 type Told = Pick<Field, "posts" | "groups">;
 
-/** The same result as numbers, for the bar on the page. `part` is the share of the groups, from 0 to 1. */
-export function measure(field: Told, network: Platform | null = null) {
+export interface Slice { kind: "warning" | "groups" | "own"; part: number; percent: string }
+
+/** The same result as numbers, for the bar on the page: groups with warning signs, other groups, people on their own. */
+export function measure(field: Told, network: Platform | null = null): { posts: number; views: number | null; thin: boolean; slices: Slice[] } {
   const { own, groups: held } = split(field, network);
   const all = [...own, ...held];
   const views = total(all.map((p) => p.views));
-  const mine = views ? total(held.map((p) => p.views)) ?? 0 : held.length;
-  const ids = new Set(held.map((p) => p.id));
+  const serious = new Set(field.groups.filter((g) => g.level === "warning").flatMap((g) => g.postIds));
+  const whole = views || all.length;
+  const slice = (kind: Slice["kind"], posts: typeof all): Slice => {
+    const mine = views ? total(posts.map((p) => p.views)) ?? 0 : posts.length;
+    return { kind, part: whole ? mine / whole : 0, percent: percent(mine, whole) };
+  };
   return {
     posts: all.length, views, thin: !network && all.length < MIN,
-    part: all.length ? mine / (views || all.length) : 0, percent: percent(mine, views || all.length),
-    warned: field.groups.filter((g) => g.level === "warning" && g.postIds.some((id) => ids.has(id))).length,
+    slices: [slice("warning", held.filter((p) => serious.has(p.id))), slice("groups", held.filter((p) => !serious.has(p.id))), slice("own", own)].filter((x) => x.part > 0),
   };
 }
 
