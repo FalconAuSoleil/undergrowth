@@ -10,7 +10,7 @@ export function How({ ref, field }: { ref: Ref<HTMLDialogElement>; field: Field 
       <h4>Plastic is measured, not guessed</h4>
       <p>People repeat each other all the time. What they cannot do is repeat each other instantly, again and again. We timed {reaction.samples} pairs of ordinary accounts on everyday topics, from baking to birdwatching: half of them took more than {Math.round(Math.exp(reaction.mu) / 60)} minutes. A group turns to plastic only when its pace would be a fluke against that.</p>
       <h4>We tried to make it accuse innocent people</h4>
-      <p>On {trial.falseAlarms.posts.toLocaleString("en-US")} posts about {trial.falseAlarms.topics} ordinary topics, from pizza to penguins, it flagged {trial.falseAlarms.accountsFlagged === 0 ? "nobody" : `${trial.falseAlarms.accountsFlagged} accounts`}. The price is that it misses things: a swarm that waits ten minutes between copies walks straight past it.</p>
+      <p>On {trial.falseAlarms.posts.toLocaleString("en-US")} posts about {trial.falseAlarms.topics} ordinary topics, from pizza to penguins, it flagged {trial.falseAlarms.accountsFlagged === 0 ? "nobody" : `${trial.falseAlarms.accountsFlagged} accounts`}. The price is that it misses things: a swarm that spreads its copies over ten minutes walks straight past it.</p>
       <h4>Gemini can clear, never accuse</h4>
       <p>The detector is plain arithmetic. Gemini then looks for an innocent reason, such as a petition, a lyric or a game score. If it finds one, the plastic turns back into grass. It has no way to add a wire.</p>
       <h4>A country is named only when someone documented it</h4>
