@@ -2,13 +2,13 @@ import * as THREE from "three";
 import { BloomEffect, EffectComposer, EffectPass, RenderPass, ToneMappingEffect, ToneMappingMode, VignetteEffect } from "postprocessing";
 import type { Field, Platform } from "../lib/types";
 import { air, island, sky } from "./island";
-import { height, layout, type Layout, R, type Spot } from "./layout";
+import { layout, type Layout, type Spot } from "./layout";
 import { daisies, grass, headOf, NETS, sunflowers, tulipOf, tulips, type Uniforms } from "./meadow";
 import { roots, sharedRoots } from "./wires";
 
 export interface Pin {
   id: string;
-  kind: "plot" | "group" | "post";
+  kind: "plot" | "group";
   x: number;
   y: number;
   /** Length of the stem between the label and the ground, in pixels. */
@@ -39,7 +39,6 @@ export class World {
   private content: THREE.Group | null = null;
   private plan: Layout | null = null;
   private spots: Spot[] = [];
-  private field: Field | null = null;
   private shot: Shot = { target: new THREE.Vector3(0, 0.4, 0), az: 0.5, el: 0.2, dist: 15 };
   private cam: Shot = { target: new THREE.Vector3(0, 0.4, 0), az: 0.2, el: 0.14, dist: 19 };
   private offset = { x: 0, y: 0 };
@@ -54,12 +53,9 @@ export class World {
   private drift = true;
   private manualUntil = 0;
   private clock = 0;
-  private pinned: string | null = null;
   /** Size on screen of each label, given by the page. */
   sizes = new Map<string, { w: number; h: number }>();
   private sink = new Map<string, number>();
-  /** The theme we are looking at: it keeps its name, the others hide theirs. */
-  private theme: string | null = null;
   private only = 0;
   onFrame: ((pins: Pin[], now: number) => void) | null = null;
 
@@ -93,7 +89,6 @@ export class World {
         (m.material as THREE.Material | undefined)?.dispose?.();
       });
     }
-    this.field = field;
     (this.uniforms.uMap.value as THREE.Texture).dispose();
     const l = (this.plan = layout(field));
     this.spots = [...l.own, ...l.tulips, ...l.press];
@@ -105,7 +100,6 @@ export class World {
     this.uniforms.uFocus.value = 0;
     this.uniforms.uHover.value = -1;
     this.uniforms.uOnly.value = this.only = 0;
-    this.pinned = null;
   }
 
   /** Shows one network alone, or all of them. */
@@ -144,8 +138,6 @@ export class World {
     this.uniforms.uRoot.value = -1;
     this.uniforms.uFocus.value = 0;
     this.uniforms.uHover.value = -1;
-    this.pinned = null;
-    this.theme = null;
   }
 
   focusGroup(id: string) {
@@ -159,31 +151,6 @@ export class World {
     this.drift = false;
     this.digGoal = 1;
     this.go({ target: new THREE.Vector3(b.x * 0.55, -2.3, b.z * 0.55), az: near(this.cam.az, l.front), el: 0.0, dist: 23 });
-    return true;
-  }
-
-  /** Goes to the garden of one theme. */
-  focusTheme(id: string) {
-    const p = this.plan?.plots.find((x) => x.id === id);
-    if (!p) return false;
-    this.clear();
-    this.theme = id;
-    this.digGoal = 0;
-    this.drift = false;
-    this.go({ target: new THREE.Vector3(p.x, p.y + 0.4, p.z), az: near(this.cam.az, Math.atan2(p.x, p.z)), el: 0.36, dist: 15 });
-    return true;
-  }
-
-  focusPost(id: string) {
-    const i = this.spots.findIndex((s) => s.post.id === id);
-    if (i < 0) return false;
-    const s = this.spots[i];
-    this.clear();
-    this.digGoal = 0;
-    this.drift = false;
-    this.pinned = id;
-    this.uniforms.uHover.value = i;
-    this.go({ target: new THREE.Vector3(s.x, s.y + s.tall * 0.7, s.z), az: near(this.cam.az, Math.atan2(s.x, s.z)), el: 0.3, dist: 6.5 + s.tall * 1.6 });
     return true;
   }
 
@@ -230,7 +197,6 @@ export class World {
   }
 
   hover(s: Spot | null) {
-    if (this.pinned) return;
     this.uniforms.uHover.value = s ? this.spots.indexOf(s) : -1;
   }
 
@@ -271,7 +237,7 @@ export class World {
         stem = at.y - (hit.top - hit.h - 7);
       }
       boxes.push({ x: at.x, top: at.y - stem, w, h });
-      out.push({ id: p.id, kind: "plot", x: at.x, y: at.y, stem, visible: at.ok && this.dig < 0.15 && !this.pinned && (!this.theme || this.theme === p.id) });
+      out.push({ id: p.id, kind: "plot", x: at.x, y: at.y, stem, visible: at.ok && this.dig < 0.15 });
     }
     // Every group has its name under its bulb. Where there is no room, the name moves down until it is free.
     const bulbs = l.bulbs.map((b) => {

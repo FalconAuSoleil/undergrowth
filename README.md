@@ -18,7 +18,7 @@ Made for *Build the future with the Gemini API: New Year Virtual Hackathon*, Jan
 1. **See the themes and their size.** Each garden shows its views, and how much of them comes from groups.
 2. **Look underground.** Click a name to see what a group did: how many accounts, how fast, on which networks, how many views, and how its text tries to influence people.
 
-You can also keep one network, or ask a question. Gemini answers and moves the camera to the facts.
+You can also keep one network: click its logo.
 
 ## We show what accounts did. We do not blame.
 
@@ -36,7 +36,6 @@ You can also keep one network, or ask a question. Gemini answers and moves the c
 | **Listener** | `gemini-3.5-flash-lite` | Listens to the videos and writes down what people say, word for word. Sound only, first three minutes. |
 | Sorter | `gemini-helium`, `gemini-3.5-flash-lite` | Finds the themes in what people write and say. Then it puts every post in a theme, and removes the ones about something else. |
 | Explainer | `gemini-helium` | Names each group, says what its text asks, quotes the words that try to influence people, and looks for an ordinary reason. It can remove a group when the shared words mean nothing. |
-| Guide | `gemini-helium` | Answers questions with function calls that move the 3D camera, open the cards or keep one network. |
 
 All calls use the Interactions API with `@google/genai`. Typed answers use a JSON schema and are checked again with Zod.
 
@@ -117,7 +116,7 @@ pnpm case paris-october-2026 --reuse    # read it again, no Apify cost
 
 ```
 lib/sources/   read each network     lib/detect/   find the groups and their size
-lib/gemini/    the five roles        lib/grow.ts   all the steps, streamed to the page
+lib/gemini/    the four roles        lib/grow.ts   all the steps, streamed to the page
 world/         the 3D island         components/   the page around it
 ```
 

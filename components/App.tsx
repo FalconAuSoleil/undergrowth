@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Field, GrowEvent, Platform, Post } from "@/lib/types";
 import { percent, split, weigh } from "@/lib/detect/impact";
 import { tell } from "@/lib/detect/verdict";
+import { lines } from "@/lib/lines";
 import { NAME, tiny } from "@/lib/words";
 import type { Pin, World } from "@/world/world";
-import { lines, useGuide } from "./useGuide";
 import { GroupCard } from "./GroupCard";
 import { How } from "./How";
 import { Daisy, Logo, Sunflower, Tulip } from "./icons";
@@ -35,7 +35,6 @@ export function App({ cases }: { cases: CaseCard[] }) {
   const [trouble, setTrouble] = useState<string | null>(null);
   const [tip, setTip] = useState<{ post: Post; same: boolean; x: number; y: number } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [asking, setAsking] = useState(false);
   const [network, setNetwork] = useState<Platform | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const shown = useRef<Field | null>(null);
@@ -145,14 +144,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
     setScene("under");
     world.current?.focusGroup(id);
   }, [only]);
-  const home = () => { setScene("home"); setField(null); setGroup(null); setAsking(false); only(null); guide.reset(); world.current?.setNow(1); world.current?.hero(); world.current?.setOffset(window.innerWidth < 820 ? 0 : 0.1, window.innerWidth < 820 ? 0.16 : 0.2); };
-
-  const guide = useGuide(field, {
-    surface, under, showGroup, only,
-    showTheme: (id) => { setGroup(null); setScene("field"); world.current?.focusTheme(id); },
-    showPost: (id) => { setGroup(null); only(null); setScene("field"); world.current?.focusPost(id); },
-    replay: () => { surface(); world.current?.grow(7); },
-  });
+  const home = () => { setScene("home"); setField(null); setGroup(null); only(null); world.current?.setNow(1); world.current?.hero(); world.current?.setOffset(window.innerWidth < 820 ? 0 : 0.1, window.innerWidth < 820 ? 0.16 : 0.2); };
 
   /** What each theme weighs on the network that is on screen, and how much of it comes from groups. */
   const themes = useMemo(() => {
@@ -175,7 +167,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
   // The evidence card takes the right side: the world steps aside.
   useEffect(() => {
     if (scene === "home" || scene === "growing") return;
-    if (window.innerWidth < 820) { world.current?.setOffset(0, group ? -0.24 : scene === "under" ? -0.2 : -0.185); return; }
+    if (window.innerWidth < 820) { world.current?.setOffset(0, group ? -0.24 : scene === "under" ? -0.2 : -0.15); return; }
     world.current?.setOffset(group ? -0.07 : scene === "under" ? 0.145 : 0.175, group ? -0.13 : scene === "under" ? -0.05 : -0.055);
   }, [group, scene]);
 
@@ -267,32 +259,27 @@ export function App({ cases }: { cases: CaseCard[] }) {
       )}
 
       {scene === "field" && field && (
-        <section className="panel rise" key={guide.question ?? "verdict"}>
-          {guide.question ? <Answer guide={guide} /> : (
-            <>
-              <h2>{field.plan.title}</h2>
-              <p className="lede">{field.about}</p>
-              <p className="found">{network && `On ${NAME[network]}: `}{tell(field, network).map((t, i) => <span key={t} className={i === 2 ? "look" : undefined}>{t} </span>)}</p>
-              <ul className="tally">
-                <li><Sunflower /><span><b>{n(tally.own)}</b> on their own</span></li>
-                <li><Tulip /><span><b>{n(tally.same)}</b> from groups</span></li>
-                <li><Daisy /><span><b>{n(tally.press)}</b> news</span></li>
-              </ul>
-              <div className="nets" role="group" aria-label="Show one network">
-                {field.networks.filter((v) => v.posts && v.platform !== "press").map((v) => <button key={v.platform} title={NAME[v.platform]} aria-label={NAME[v.platform]} aria-pressed={network === v.platform} onClick={() => only(network === v.platform ? null : v.platform)}><Logo platform={v.platform} /></button>)}
-              </div>
-            </>
-          )}
+        <section className="panel rise">
+          <h2>{field.plan.title}</h2>
+          <p className="lede">{field.about}</p>
+          <p className="found">{network && `On ${NAME[network]}: `}{tell(field, network).map((t, i) => <span key={t} className={i === 2 ? "look" : undefined}>{t} </span>)}</p>
+          <ul className="tally">
+            <li><Sunflower /><span><b>{n(tally.own)}</b> on their own</span></li>
+            <li><Tulip /><span><b>{n(tally.same)}</b> from groups</span></li>
+            <li><Daisy /><span><b>{n(tally.press)}</b> news</span></li>
+          </ul>
+          <div className="nets" role="group" aria-label="Show one network">
+            {field.networks.filter((v) => v.posts && v.platform !== "press").map((v) => <button key={v.platform} title={NAME[v.platform]} aria-label={NAME[v.platform]} aria-pressed={network === v.platform} onClick={() => only(network === v.platform ? null : v.platform)}><Logo platform={v.platform} /></button>)}
+          </div>
           <div className="row">
             <button className={`btn ${groups ? "wire" : ""}`} onClick={under}>{groups ? `See the ${groups === 1 ? "group" : `${groups} groups`}` : "Look underground"}</button>
-            {guide.question && <button className="btn plain" onClick={() => { guide.reset(); surface(); }}>Back to the result</button>}
           </div>
         </section>
       )}
 
       {scene === "under" && field && (
-        <section className="panel rise" key={`u${guide.question ?? ""}${group ? 1 : 0}`}>
-          {guide.question ? <Answer guide={guide} /> : group ? null : (
+        <section className="panel rise" key={group ? "one" : "all"}>
+          {!group && (
             <>
               <h2>{groups ? `${groups} ${groups === 1 ? "group" : "groups"} of accounts` : "No group here"}</h2>
               <p className="lede">{groups ? "Each group copies one text. Click a name to see what it did." : "Every post we found has its own words."}</p>
@@ -307,32 +294,9 @@ export function App({ cases }: { cases: CaseCard[] }) {
 
       {active && field && <GroupCard group={active} field={field} onClose={under} />}
 
-      {field && (scene === "field" || scene === "under") && (
-        <div className="foot">
-          {(asking || guide.question) ? (<>
-          {!guide.question && (
-            <div className="hints">{["Is someone behind this?", "Could you be wrong?"].map((q) => <button key={q} onClick={() => void guide.ask(q)}>{q}</button>)}</div>
-          )}
-          <form className="ask" onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget; const q = new FormData(f).get("q") as string; if (q.trim()) { f.reset(); void guide.ask(q.trim()); } }}>
-            <input name="q" autoFocus placeholder="Ask about this story" aria-label="Ask a question about this story" maxLength={300} autoComplete="off" />
-            <button className="btn" disabled={guide.busy}>{guide.busy ? "…" : "Ask"}</button>
-          </form>
-          </>) : <button className="btn" onClick={() => setAsking(true)}>Ask a question</button>}
-        </div>
-      )}
-
       {tip && <Tip {...tip} />}
       <How ref={how} field={field} />
     </main>
-  );
-}
-
-function Answer({ guide }: { guide: ReturnType<typeof useGuide> }) {
-  return (
-    <div role="status" className="paper">
-      <p className="say" style={{ marginTop: 0, marginBottom: 8 }}>{guide.question}</p>
-      <p className="answer">{guide.answer || guide.doing || "Looking…"}</p>
-    </div>
   );
 }
 

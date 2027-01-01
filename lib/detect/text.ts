@@ -84,12 +84,3 @@ export function overlaps(items: { author: string; text: string }[], minWords = 8
   }
   return out;
 }
-
-/** "manifest" matches "manifestants": keywords are word beginnings, accents and case aside. */
-export function matcher(keywords: string[]): (text: string) => boolean {
-  const keys = keywords.map((k) => words(k).join(" ")).filter((k) => k.length >= 3);
-  return (text) => {
-    const t = ` ${words(text).join(" ")}`;
-    return keys.some((k) => t.includes(` ${k}`));
-  };
-}

@@ -91,7 +91,7 @@ h2 { font-weight: 800; font-size: clamp(32px, 3.9vw, 58px); line-height: .98; le
 .tip p { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .tip footer { margin-top: 7px; font-weight: 650; font-size: 13.5px; color: #b32a14; }
 
-.card { position: absolute; right: var(--gap); top: calc(var(--gap) + 48px); bottom: calc(var(--gap) + 74px); width: min(430px, calc(100vw - 2*var(--gap))); overflow: auto; background: #fbf8ef; color: #17271c; border-radius: 18px; padding: 26px 26px 28px; box-shadow: 0 30px 80px -30px #000; animation: rise .5s cubic-bezier(.2,.8,.2,1) both; scrollbar-width: thin; --ink: #17271c; --ink-soft: #17271cc4; --line: #17271c38; }
+.card { position: absolute; right: var(--gap); top: calc(var(--gap) + 48px); bottom: var(--gap); width: min(430px, calc(100vw - 2*var(--gap))); overflow: auto; background: #fbf8ef; color: #17271c; border-radius: 18px; padding: 26px 26px 28px; box-shadow: 0 30px 80px -30px #000; animation: rise .5s cubic-bezier(.2,.8,.2,1) both; scrollbar-width: thin; --ink: #17271c; --ink-soft: #17271cc4; --line: #17271c38; }
 .card h3 { font-weight: 800; font-size: 29px; line-height: 1; letter-spacing: -.03em; font-variation-settings: "wdth" 84; padding-right: 30px; text-wrap: balance; }
 .card .x { position: absolute; right: 18px; top: 18px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; line-height: 1; } .card .x:hover { background: #17271c14; }
 .card p { margin-top: 12px; text-wrap: pretty; }
@@ -107,14 +107,6 @@ h2 { font-weight: 800; font-size: clamp(32px, 3.9vw, 58px); line-height: .98; le
 .twin p { margin: 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; } .twin mark { background: #ffd2b8; color: inherit; }
 .gap { display: flex; align-items: center; gap: 10px; padding: 5px 0 5px 22px; font-weight: 700; color: #b32a14; font-size: 15px; } .gap::before { content: ""; width: 3px; height: 26px; background: var(--wire); border-radius: 2px; }
 
-.foot { position: absolute; right: var(--gap); bottom: var(--gap); width: min(430px, calc(100vw - 2*var(--gap))); }
-.foot > .btn { display: block; margin-left: auto; }
-.foot .ask { margin: 0; }
-.foot .ask input { font-size: 16.5px; padding: 10px 14px; } .foot .btn { padding: 10px 16px; }
-.hints { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-bottom: 10px; font-size: 15px; }
-.hints button { padding: 7px 13px; background: #fffdf7; color: #17271c; border-radius: 10px; } .hints button:hover { background: #fff; text-decoration: underline; text-underline-offset: 4px; }
-.answer { font-size: clamp(20px, 1.75vw, 26px); line-height: 1.32; font-weight: 550; letter-spacing: -.012em; text-wrap: pretty; }
-.answer cite { font-style: normal; text-decoration: underline; text-decoration-color: var(--wire); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
 
 dialog { border: 0; border-radius: 20px; background: #fbf8ef; color: #17271c; max-width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 34px 36px 36px; margin: auto; box-shadow: 0 40px 120px -30px #000; --ink-soft: #17271cc4; --line: #17271c38; }
@@ -122,8 +114,7 @@ dialog::backdrop { background: #1a100880; }
 dialog h2 { font-size: 38px; } dialog h4 { margin-top: 22px; font-weight: 750; font-size: 17px; } dialog p { margin-top: 7px; text-wrap: pretty; } dialog a { color: inherit; }
 
 @media (max-width: 820px) {
-  .foot { left: var(--gap); width: auto; } .foot .hints { display: none; }
-  .panel { bottom: calc(var(--gap) + 70px); } .panel.solo { bottom: var(--gap); } .panel.home { bottom: auto; }
+  .panel.home { bottom: auto; }
   .card { top: auto; bottom: calc(var(--gap) + 66px); max-height: 56vh; left: var(--gap); width: auto; }
   .pin.group > button { font-size: 14.5px; max-width: 120px; } .pin.plot > div { font-size: 13px; padding: 4px 8px 5px; max-width: 170px; } .pin.plot small, .pin.group small { font-size: 12.5px; }
   /* A small screen names the themes and their size. */
