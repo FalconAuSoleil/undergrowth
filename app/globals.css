@@ -57,6 +57,7 @@ h2 { font-weight: 800; font-size: clamp(32px, 3.9vw, 58px); line-height: .98; le
 .btn.wire { background: var(--wire); color: #fff; } .btn.wire:hover { background: #c22f19; }
 .under .btn:not(.wire, .plain) { background: #eef3ee; color: #10202a; }
 .btn.guide { padding: 10px 17px 11px; font-size: 16px; box-shadow: 0 10px 26px -12px #12303a90; }
+.wait { margin-top: 10px; padding-left: 4px; font-size: 15px; }
 .chips { margin-top: 18px; width: fit-content; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: baseline; font-size: 16px; }
 .chips.paper { padding: 10px 18px 12px; }
 .chips span { color: var(--ink-soft); }

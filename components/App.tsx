@@ -245,6 +245,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
             <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="A protest, a rumour, a YouTube link…" aria-label="News story to search" maxLength={300} disabled={busy} />
             <button className="btn" disabled={busy || !topic.trim()}>{busy ? "Searching…" : "Search"}</button>
           </form>
+          {!trouble && <p className="wait">Takes 5 to 10 minutes. Searches are limited by our credits.</p>}
           {trouble && <p className="say paper" role="alert">{trouble}</p>}
           {busy ? (
             <ol className="log paper" role="status">{log.map((l, i) => <li key={i} className={i === log.length - 1 ? "now" : ""}>{l}</li>)}</ol>
