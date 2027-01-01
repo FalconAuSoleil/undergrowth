@@ -1,5 +1,7 @@
 # Undergrowth
 
+**Open the app: https://undergrowth-ten.vercel.app**
+
 **What do people post about this story? Do some accounts push it together? How big is it?**
 
 ![The home page: a search box above an island full of sunflowers](docs/home.jpg)
@@ -109,40 +111,6 @@ Only Facebook pages, and accounts with 100,000 followers or more, keep their nam
 Gemini receives the texts as they were posted, the sounds and the key pictures, without the account name of a private person. For YouTube, it receives the address of the video. It compares scenes, and we never ask it who people are. We do not keep the videos. Apify may hold a copy for some days.
 
 `test/privacy.test.ts` checks the names, the links and the numbers of every published file.
-
-## Run it
-
-```bash
-pnpm install
-cp .env.example .env.local   # add your keys, the file explains where to get them
-pnpm dev
-```
-
-```bash
-pnpm test                               # rules, networks, spending, island, privacy, words
-pnpm case paris-october-2026            # collect an example: 3.50 $ of Apify at most
-pnpm case paris-october-2026 --reuse    # read the same posts again: 1.30 $ of Apify at most
-```
-
-The live site asks Gemini for the searches. For the two examples in `data/cases`, we wrote the searches and the dates ourselves.
-
-## Where things are
-
-```
-lib/sources/   read each network     lib/detect/   find the groups and their size
-lib/gemini/    one file per job      lib/grow.ts   all the steps, streamed to the page
-world/         the 3D island         components/   the page around it
-```
-
-Next.js, React and TypeScript. The island uses three.js with our own shaders and shapes. We did not download any 3D model or picture.
-
-## What is new, and what is not
-
-We made the code and the design in this repository during the hackathon. We used an AI coding assistant.
-
-The question comes from an earlier hackathon project of ours, a dashboard. It also read TikTok, Instagram and YouTube. We learned there which signs are useful, for example two accounts that meet again on several texts. So the idea is not new, but the work is: we did not reuse the code, the design or the data.
-
-Made by others: the libraries `@google/genai`, `next`, `react`, `three`, `postprocessing`, `zod` and `mediabunny` (MPL-2.0), the font Bricolage Grotesque (SIL Open Font License), the logos of the networks from [Simple Icons](https://simpleicons.org) (CC0), the three Apify tools, and the public lists above. The logos belong to their owners, and posts to their authors. We show 600 characters of each text at most.
 
 ## Licence
 
