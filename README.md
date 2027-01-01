@@ -22,19 +22,6 @@ Then look underground. The accounts of a group share a root, even when they are 
 
 Made for *Build the future with the Gemini API: New Year Virtual Hackathon*, January 2027.
 
-## Where we are today
-
-- The code is complete, and its tests pass. They use invented posts and stand-in servers.
-- **We have not run it with real keys yet.** So this page gives no result about a real story.
-- The prices below are our estimates. We have not measured them.
-
-## Two things to do
-
-1. **See the themes and their size.** Each garden shows its views, and how much of them comes from groups.
-2. **Look underground.** Click a group to see what it did: how many accounts, how fast, on which networks, how many views, and how its text tries to influence people.
-
-You can also keep one network: click its logo.
-
 ## We show what accounts did. We do not blame.
 
 - **A group is not always bad.** Unions, clubs and news pages work together too.
