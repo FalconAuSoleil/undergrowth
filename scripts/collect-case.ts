@@ -1,8 +1,8 @@
 /**
  * Collects a past story once, with the same readers and the same comparison as the live app,
  * and writes it to public/cases/<slug>.json so that it opens instantly.
- *   pnpm case paris-october-2026            collect, then read with Gemini (about 1.60 $ of Apify)
- *   pnpm case paris-october-2026 --reuse    read again what was already collected (no Apify cost)
+ *   pnpm case paris-october-2026            collect, then read with Gemini (3.50 $ of Apify at most)
+ *   pnpm case paris-october-2026 --reuse    read the same posts again. Gemini may still search for copies (1.30 $ of Apify at most)
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { collect, PREPARED } from "../lib/collect";
