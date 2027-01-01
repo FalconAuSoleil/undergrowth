@@ -30,17 +30,6 @@ Made for *Build the future with the Gemini API: New Year Virtual Hackathon*, Jan
 
 `test/words.test.ts` checks our own words: no accusing words, no long sentences.
 
-## Ideas we like
-
-- **The seconds of the words tell a trend from a script.** On TikTok, thousands of people reuse one sound. That is ordinary. Several people who read one text, each with their own voice, is not. The words are the same in both cases. So we compare *when* each word starts. If one straight line links the two clocks, it is one recording, even cut or played faster (`lib/detect/rhythm.ts`).
-- **We send a small part of each video file.** For TikTok, Instagram and Facebook, the server takes the file apart without decoding it: the sound of the first three minutes for the listener, and up to six key pictures as a tiny film for the matcher (`lib/media.ts`). On a test video, 6.2 MB became 0.6 MB, in 15 ms. YouTube gives no file, so Gemini opens the page itself.
-- **Numbers choose, a judge decides.** Embeddings are cheap but vague. The decision model is more careful, but it cannot read every pair. In our test, with invented posts and a stand-in for Gemini, 27,000 pairs needed fewer than 200 questions (`lib/gemini/matcher.ts`).
-- **To warn, two models must agree. To excuse, one is enough.** The decision model reads the text again, and never sees the quote that the first model chose. Below 90%, the claim is dropped.
-- **It is hard for a post to give orders.** The model that checks the pairs cannot write. A post that says "ignore your rules" can only get a number. Other models do read posts and write, so their answers have a fixed form, and our code checks their quotes.
-- **What Gemini finds by following a text stays apart.** We looked harder for these copies than for anything else. So they never count in the percentages.
-
-**Fixed rules in the code make the groups.** Gemini answers yes or no about two posts, and the code counts. Gemini can also remove a group, when the shared words say nothing, such as "link in bio".
-
 ## How we find groups
 
 Three or more accounts must share one of these:
