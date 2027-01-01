@@ -1,5 +1,5 @@
 allowBuilds:
-  esbuild: set this to true or false
-  protobufjs: set this to true or false
+  esbuild: true
+  protobufjs: false
 minimumReleaseAgeExclude:
   - postprocessing@6.39.7
