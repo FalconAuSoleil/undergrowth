@@ -1,4 +1,4 @@
-import { collect, LIVE, type Size } from "./collect";
+import { collect, LIVE, LIVE_USD, type Size } from "./collect";
 import { findGroups } from "./detect/groups";
 import { levelOf, signsOf } from "./detect/impact";
 import { judge } from "./detect/verdict";
@@ -8,11 +8,13 @@ import { hear } from "./gemini/listener";
 import { footage, reworded } from "./gemini/matcher";
 import { Refusal, scout } from "./gemini/scout";
 import { sortPosts } from "./gemini/themes";
+import { enoughFor } from "./sources/apify";
 import { maskHandles, roundly } from "./sources/privacy";
 import type { Field, Found, Group, GrowEvent, Network, Pair, Plan, Platform, Post, Work } from "./types";
 import { total } from "./words";
 
 const MINUTE = 60_000;
+const BROKE = "We reached the search limit for now. Each search costs money. Open an example, or come back tomorrow.";
 const ORDER: Platform[] = ["tiktok", "instagram", "youtube", "facebook", "press"];
 
 /**
@@ -79,12 +81,13 @@ export async function* grow(request: string): AsyncGenerator<GrowEvent> {
   const say = (text: string) => push({ type: "say", text });
 
   const work = (async () => {
+    if (process.env.GEMINI_API_KEY && !(await enoughFor(LIVE_USD))) throw new Refusal(BROKE);
     say(/youtu/.test(request) ? "Gemini is watching the video." : "Gemini is choosing what to look for.");
     const plan = await scout(request);
     say(`Searching “${plan.title}” on TikTok, Instagram, YouTube and Facebook.`);
     const { posts, missing } = await collect(plan, LIVE, say);
     const social = posts.filter((p) => p.platform !== "press");
-    if (!social.length && [...missing.values()].includes("daily limit")) throw new Refusal("We reached the search limit for today. Each search costs money. Come back tomorrow, or open an example.");
+    if (!social.length && [...missing.values()].includes("daily limit")) throw new Refusal(BROKE);
     if (!social.length && missing.size) throw new Refusal("The social networks did not answer. Try again later, or open an example.");
     if (social.length < 12) throw new Refusal("We found very few public posts about that. Try other words, or a bigger story.");
     push({ type: "field", field: await finish(`live-${Date.now().toString(36)}`, plan, posts, missing, LIVE, say) });

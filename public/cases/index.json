@@ -1,1 +1,7 @@
-[]
+[
+ {
+  "slug": "mock-paris",
+  "title": "Protests in Paris (mock data)",
+  "verdict": "groups"
+ }
+]

@@ -36,6 +36,8 @@ export async function facebook(s: Search): Promise<Found[]> {
     maxPostsPerQuery: Math.ceil(s.max / searchQueries.length),
     maxItems: s.max,
     includePostDetails: true,
-  }, { usd: +(s.max * 0.0045).toFixed(2), seconds: s.seconds });
+    // Without it, the tool stops at the first page when most posts are too old. Each page costs 0.004 $.
+    checkEveryQuery: true,
+  }, { usd: +(s.max * 0.0034 + 0.06).toFixed(2), seconds: s.seconds });
   return tidy(readFacebook(items), s);
 }

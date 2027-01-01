@@ -13,11 +13,12 @@ export const MATCHER = "gemini-embedding-2";
 /** Writes nothing. Answers closed questions with a probability, so that the code can decide. */
 export const CHECKER = "gemini-decision-2";
 
+// The decision model only answers on v1beta. Without it, the library asks v1 and gets an empty 404.
 let client: GoogleGenAI | null = null;
 export function gemini(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY is missing on the server.");
-  return (client ??= new GoogleGenAI({ apiKey, ...(process.env.GEMINI_BASE_URL ? { httpOptions: { baseUrl: process.env.GEMINI_BASE_URL } } : {}) }));
+  return (client ??= new GoogleGenAI({ apiKey, apiVersion: "v1beta", ...(process.env.GEMINI_BASE_URL ? { httpOptions: { baseUrl: process.env.GEMINI_BASE_URL } } : {}) }));
 }
 
 export type Part =

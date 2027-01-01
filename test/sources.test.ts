@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Missing, runActor } from "../lib/sources/apify";
+import { collect, LIVE, LIVE_USD } from "../lib/collect";
+import { enoughFor, Missing, runActor } from "../lib/sources/apify";
 import { readFacebook } from "../lib/sources/facebook";
-import { readInstagram } from "../lib/sources/instagram";
+import { instagram, readInstagram } from "../lib/sources/instagram";
 import { period, readTiktok } from "../lib/sources/tiktok";
 import { readYoutube, seconds } from "../lib/sources/youtube";
 import { safeVideo } from "../lib/gemini/listener";
+import type { Plan } from "../lib/types";
 
 const json = (o: unknown) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json" } });
 
@@ -50,6 +52,7 @@ it("only video hosts we know are ever downloaded", () => {
 });
 
 describe("spending", () => {
+  const plan: Plan = { topic: "", title: "", context: "", languages: ["fr"], queries: [{ lang: "fr", q: "a" }], hashtags: [], names: [], from: Date.now() - 86_400_000 * 7, to: Date.now() };
   const calls: string[] = [];
   let spent = 0;
   beforeEach(() => {
@@ -78,6 +81,27 @@ describe("spending", () => {
     const r = await Promise.allSettled([0, 1, 2].map(() => runActor("a/b", {}, { usd: 0.4, seconds: 60 })));
     expect(r.filter((x) => x.status === "fulfilled").length).toBeLessThanOrEqual(1);
     expect(r.filter((x) => x.status === "rejected").every((x) => (x as PromiseRejectedResult).reason instanceof Missing)).toBe(true);
+  });
+  it("never costs more for one visit than we say", async () => {
+    vi.useFakeTimers({ now: Date.now() + 86_400_000 * 4, toFake: ["Date"] });
+    vi.stubEnv("APIFY_DAILY_USD", "9");
+    spent = 0;
+    await collect({ ...plan, queries: ["a", "b", "c", "d"].map((q) => ({ lang: "fr", q })), hashtags: ["x", "y", "z"] }, LIVE);
+    // TikTok refuses a ceiling under 0.50 $. There, the number of videos holds the price: 0.0085 $ each at most.
+    const first = calls.flatMap((c) => c.match(/maxTotalChargeUsd=([\d.]+)/)?.[1] ?? []).map(Number).map((x) => (x === 0.5 ? LIVE.tiktok * 0.0085 : x));
+    expect(first).toHaveLength(3);
+    calls.length = 0;
+    await instagram({ plan, max: 15, seconds: 10, light: true });
+    const again = Number(calls.join().match(/maxTotalChargeUsd=([\d.]+)/)![1]);
+    expect(first.reduce((a, b) => a + b) + LIVE.follow.searches * again).toBeLessThanOrEqual(LIVE_USD);
+  });
+  it("refuses a search before it starts when the day or the month is almost empty", async () => {
+    vi.useFakeTimers({ now: Date.now() + 86_400_000 * 6, toFake: ["Date"] });
+    spent = 0.7;
+    expect([await enoughFor(0.25), await enoughFor(0.4)]).toEqual([true, false]);
+    vi.stubEnv("APIFY_DAILY_USD", "9");
+    vi.stubEnv("APIFY_MONTHLY_USD", "0.8");
+    expect(await enoughFor(0.35)).toBe(false);
   });
   it("says so when there is no key", async () => {
     vi.stubEnv("APIFY_TOKEN", "");

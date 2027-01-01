@@ -81,10 +81,11 @@ The code is in `lib/detect/`. The tests of the rules are `groups`, `shared`, `rh
 | YouTube | YouTube Data API | free, with a daily limit |
 | News | Google News RSS | free |
 
-We expect a search to cost about 0.50 $ of Apify and 0.50 $ of Gemini. Two brakes protect the bill:
+One search costs 0.40 $ of Apify at most. Three brakes protect the bill:
 
-- Each Apify run has its own maximum price. For one search, they add up to 0.70 $.
-- When the day's budget is spent (`APIFY_DAILY_USD`), the site stops reading TikTok, Instagram and Facebook until the next day, and says so. This brake does not cover Gemini. There, we only limit the number of searches: three in ten minutes for one visitor.
+- Each search asks for a small, fixed number of posts.
+- The site refuses a new search when the day's budget or the month's budget is almost spent (`APIFY_DAILY_USD` and `APIFY_MONTHLY_USD`). It checks this before it calls Gemini.
+- One visitor can run three searches in ten minutes.
 
 ## Limits
 
@@ -99,18 +100,6 @@ We expect a search to cost about 0.50 $ of Apify and 0.50 $ of Gemini. Two brake
 - Only YouTube tells us when an account was opened. On the other networks we cannot see new accounts.
 - On Instagram we only search video posts.
 - Facebook hides the views of photos and texts. There, the size of the flower comes from the likes.
-
-## Private people
-
-Only Facebook pages, and accounts with 100,000 followers or more, keep their name. For everyone else:
-
-- We replace the account name with a random code before anything reaches the page. The key stays in memory and is never saved.
-- In the text, we hide @names, e-mail addresses and links to personal pages. We do not find a name that someone wrote as a normal word.
-- We round the time and the counters, and we never link to the post.
-
-Gemini receives the texts as they were posted, the sounds and the key pictures, without the account name of a private person. For YouTube, it receives the address of the video. It compares scenes, and we never ask it who people are. We do not keep the videos. Apify may hold a copy for some days.
-
-`test/privacy.test.ts` checks the names, the links and the numbers of every published file.
 
 ## Licence
 

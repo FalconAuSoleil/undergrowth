@@ -15,6 +15,7 @@ vi.mock("../lib/gemini/client", () => ({
 }));
 /** And for the model that files one post at a time. */
 vi.mock("../lib/gemini/checker", () => ({
+  ABOUT: 0.15,
   file: async (p: string) => {
     if (p.includes("broken") || p.includes("late")) throw new Error("no answer");
     return { about: p.includes("dog") ? 0.1 : 0.95, theme: p.includes("odd") ? null : p.includes("joke") ? 1 : 0 };

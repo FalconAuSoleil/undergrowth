@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Found, Plan, Theme, Work } from "../types";
 import { pool } from "../sources/http";
-import { file } from "./checker";
+import { ABOUT, file } from "./checker";
 import { askJson, DATA_RULE, PLAIN, READER, THINKER } from "./client";
 
 /** What people wrote, then what they said. Many captions are only hashtags. */
@@ -47,8 +47,8 @@ Answer with one number per post, in order: the number of the theme it fits best,
 /** Every post gets one theme, or is set aside as off topic. Each post is judged alone, so that no post can change another. */
 export async function sortPosts(plan: Plan, posts: Found[], work: Work): Promise<{ about: string; themes: Theme[]; kept: Found[]; dropped: number }> {
   const { about, themes } = await readStory(plan, posts);
-  const filed = await pool(posts, 40, (p) => file(line(p, 1).slice(3), plan.topic, themes, work));
-  const label: (number | undefined)[] = filed.map((f) => (!f ? undefined : f.about < 0.5 ? -1 : f.theme ?? undefined));
+  const filed = await pool(posts, 40, (p) => file(`Posted on ${new Date(p.t).toISOString().slice(0, 10)}. ${line(p, 1).slice(3)}`, plan.topic, themes, work));
+  const label: (number | undefined)[] = filed.map((f) => (!f ? undefined : f.about < ABOUT ? -1 : f.theme ?? undefined));
   const lost = posts.flatMap((_, i) => (filed[i] ? [] : [i]));
   if (lost.length) (await fileTogether(plan, lost.map((i) => posts[i]), themes)).forEach((l, k) => { label[lost[k]] = l; });
 

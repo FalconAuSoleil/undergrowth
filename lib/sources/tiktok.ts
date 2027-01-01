@@ -38,6 +38,6 @@ export async function tiktok(s: Search): Promise<Found[]> {
     newestPostDate: day(s.plan.to),
     // Gemini needs the video itself to hear what people say.
     shouldDownloadVideos: !s.light,
-  }, { usd: +(s.max * 0.0085).toFixed(2), seconds: s.seconds });
+  }, { usd: +(s.max * 0.0085).toFixed(2), seconds: s.seconds, floor: 0.5 });
   return tidy(readTiktok(items), s);
 }
