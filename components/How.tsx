@@ -4,7 +4,6 @@ import type { Field } from "@/lib/types";
 import { list, NAME } from "@/lib/words";
 import { Daisy, OtherWords, SameSpeech, SameTags, SameText, SameVideo, Sunflower, Tulip } from "./icons";
 
-
 const SHARED = [
   { Icon: SameText, name: "The same text", how: "Most of the words are the same, in the same order." },
   { Icon: SameSpeech, name: "The same speech", how: "Several people read one text aloud, each with their own voice." },

@@ -234,7 +234,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
       <header className="top">
         <div><button className="mark" onClick={home}>Undergrowth</button>{field && (scene === "growing" || scene === "under") && <span className="story">{field.plan.title}</span>}</div>
         <nav>
-          <button className="link" onClick={() => how.current?.showModal()}>How it works</button>
+          <button className="btn guide" onClick={() => how.current?.showModal()}>How it works</button>
           {scene !== "home" && <button className="link" onClick={home}>New search</button>}
         </nav>
       </header>
@@ -242,7 +242,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
       {scene === "home" && (
         <section className="panel home rise">
           <h1>Who is really talking about this?</h1>
-          <p className="lede">Type a news story. See what people post about it, and spot possible malicious accounts in the trend.</p>
+          <p className="lede">Type a news story. See what people post about it, and spot <mark>possible malicious accounts in the trend</mark></p>
           <form className="ask" onSubmit={(e) => { e.preventDefault(); void growLive(topic); }}>
             <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="A protest, a rumour, a YouTube link…" aria-label="News story to search" maxLength={300} disabled={busy} />
             <button className="btn" disabled={busy || !topic.trim()}>{busy ? "Searching…" : "Search"}</button>
