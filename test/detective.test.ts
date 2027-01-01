@@ -58,7 +58,7 @@ describe("following a text", () => {
 
 describe("two models", () => {
   const ask = async (more: object = {}) => {
-    told = [{ id: drafts[0].id, name: "A call", does: "", why: "", ordinary: false, empty_words: false, tactics: [{ kind: "hurry", quote: "on saturday we all meet" }] }];
+    told = [{ id: drafts[0].id, name: "A call", does: "", ordinary: false, empty_words: false, tactics: [{ kind: "hurry", quote: "on saturday we all meet" }] }];
     const work = fresh();
     return { g: (await explain(plan, drafts.map((d) => ({ ...d, more: null, source: null, ...more })), ps, work))[0], work };
   };

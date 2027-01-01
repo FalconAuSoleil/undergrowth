@@ -85,8 +85,6 @@ export interface Group {
   name: string;
   /** What the text says or asks, in one sentence, by Gemini. */
   does: string;
-  /** An ordinary reason for it, by Gemini. Connected is an observation, not a charge. */
-  why: string;
   /** What these accounts did besides sharing a text. Counts only. */
   signs: Signs;
   tactics: Tactic[];

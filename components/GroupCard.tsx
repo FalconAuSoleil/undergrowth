@@ -33,7 +33,7 @@ function facts({ postIds, signs: s, spread, more }: Group, list: string | null):
   return out.length ? out : [`${n} posts, over ${duration(spread)}.`];
 }
 
-/** One group: what they did, how far it went, and an ordinary reason. Facts only, no blame. */
+/** One group: what they did, and how far it went. Facts only, no blame. */
 export function GroupCard({ group, field, onClose }: { group: Group; field: Field; onClose: () => void }) {
   const pair = group.exhibit.map((id) => field.posts.find((p) => p.id === id)).filter((p): p is Post => !!p);
   const listed = field.posts.find((p) => p.listed && group.postIds.includes(p.id))?.listed ?? null;
@@ -48,6 +48,7 @@ export function GroupCard({ group, field, onClose }: { group: Group; field: Fiel
       </>}
       <h4>{LOOKS[group.level]}</h4>
       <ul className="signs">{facts(group, listed).map((t) => <li key={t}>{t}</li>)}</ul>
+      {group.source && <p className="tight"><a className="link" href={group.source.url} target="_blank" rel="noreferrer nofollow">{group.source.name} published the same words</a></p>}
       {group.tactics.length > 0 && <><h4>How it tries to influence people</h4><ul className="signs">{group.tactics.map((t) => <li key={t.kind}>{TACTICS[t.kind]}: <q>{t.quote}</q></li>)}</ul></>}
       {pair.length === 2 && (
         <div className="twins">
@@ -56,9 +57,6 @@ export function GroupCard({ group, field, onClose }: { group: Group; field: Fiel
           <Twin post={pair[1]} spoken={group.how[0] === "spoken"} />
         </div>
       )}
-      <h4>We cannot see why</h4>
-      <p className="tight">{group.why}</p>
-      {group.source && <p className="tight"><a className="link" href={group.source.url} target="_blank" rel="noreferrer nofollow">{group.source.name} published the same words</a></p>}
     </aside>
   );
 }

@@ -10,7 +10,6 @@ import type { Traced } from "./detective";
 import { askJson, DATA_RULE, PLAIN, THINKER } from "./client";
 
 const SHARE = { written: "the same written words", spoken: "the same words, said aloud", video: "the same video", reworded: "the same text, translated or reworded", tags: "the same row of hashtags" };
-const ORDINARY = "Fans, clubs and news pages often share the same text.";
 
 type Explained = Omit<Group, "signs" | "level"> & { /** A headline, a famous quote, an official text: copying it is normal. */ ordinary: boolean };
 
@@ -50,11 +49,11 @@ export function proven(tactics: Tactic[], posts: Pick<Found, "text" | "heard">[]
  */
 export async function explain(plan: Plan, drafts: (Draft & Traced)[], posts: Found[], work: Work): Promise<Explained[]> {
   if (!drafts.length) return [];
-  const plain = (d: Draft & Traced) => ({ ...d, name: "The same words", does: "", why: ORDINARY, tactics: [], ordinary: !!d.source });
+  const plain = (d: Draft & Traced) => ({ ...d, name: "The same words", does: "", tactics: [], ordinary: !!d.source });
   const of = new Map(posts.map((p) => [p.id, p]));
   const shown = drafts.slice(0, 20);
   const dossier = shown.map((d) => ({
-    id: d.id, accounts: d.accounts, networks: d.networks.map((n) => NAME[n]), hours_between_first_and_last: Math.round(d.spread / 360) / 10, they_share: d.how.map((h) => SHARE[h]), printed_by: d.source?.name,
+    id: d.id, accounts: d.accounts, networks: d.networks.map((n) => NAME[n]), hours_between_first_and_last: Math.round(d.spread / 360) / 10, they_share: d.how.map((h) => SHARE[h]),
     examples: [...new Set([...d.exhibit, ...d.postIds])].slice(0, 4).map((id) => of.get(id)!).map((p) => ({ by: p.authorIsPublic ? p.author : "a private person", wrote: p.text.slice(0, 400), said: p.heard?.slice(0, 500) })),
   }));
   const r = await askJson({
@@ -64,7 +63,6 @@ export async function explain(plan: Plan, drafts: (Draft & Traced)[], posts: Fou
     system: `Several accounts posted the same text or the same video about one story. For each group, help a visitor understand it calmly. ${DATA_RULE}
 - name: two to five words that say what the shared text is, for example "A call to a march" or "One goal, one clip". Every group needs its own name: if two are close, say what is different.
 - does: one sentence, under 16 words, that says what the text asks or claims, without judging it. Start with "The text". Example: "The text asks people to come on Saturday."
-- why: one sentence, under 18 words, with the most ordinary reason people could share this text. Examples: a union asks members to post it, a news agency wrote it, many pages repost one clip, fans copy a joke. Say "may" or "often": you do not know. When printed_by is given, say that this newspaper published it.
 - tactics: how the text tries to move people, at most three, only the clear ones, or none. Each one needs a quote: two to fifteen words copied exactly from a post, in the original language. Kinds:
   violence: it asks people to hurt someone or to destroy something. hate: it insults a whole group of people. personal: it says "I saw", "my brother", "my street", while several accounts post the same story as their own.
   hurry: it asks people to share fast, before something happens. secret: it says that someone hides the truth. fear: it says that something terrible will happen.
@@ -73,7 +71,7 @@ export async function explain(plan: Plan, drafts: (Draft & Traced)[], posts: Fou
 - empty_words: true only when the shared words are a standard line that says nothing about the story, such as "link in bio" or "follow for more".
 Never name or suggest someone responsible. Never use the words propaganda, fake, bot, troll, manipulation, campaign or coordinated. ${PLAIN}`,
     input: `Story: ${plan.topic}\n\n${JSON.stringify(dossier)}`,
-    schema: z.object({ groups: z.array(z.object({ id: z.string(), name: z.string(), does: z.string(), why: z.string(), tactics: z.array(z.object({ kind: z.enum(["violence", "hate", "personal", "hurry", "secret", "fear"]), quote: z.string() })), ordinary: z.boolean(), empty_words: z.boolean() })) }),
+    schema: z.object({ groups: z.array(z.object({ id: z.string(), name: z.string(), does: z.string(), tactics: z.array(z.object({ kind: z.enum(["violence", "hate", "personal", "hurry", "secret", "fear"]), quote: z.string() })), ordinary: z.boolean(), empty_words: z.boolean() })) }),
   }).catch(() => null);
   if (!r) return drafts.map(plain);
   const said = new Map(r.groups.map((g) => [g.id, g]));
@@ -84,7 +82,7 @@ Never name or suggest someone responsible. Never use the words propaganda, fake,
     const own = d.postIds.map((id) => of.get(id)!);
     const shown = of.get(d.exhibit[0])!;
     const second = await secondOpinion(d.how[0] === "spoken" ? shown.heard ?? "" : shown.text || (shown.heard ?? ""), proven(g.tactics, own), work);
-    return { ...d, name: g.name.slice(0, 60), does: g.does.slice(0, 160), why: g.why.slice(0, 200), ordinary: g.ordinary || second.ordinary || !!d.source, tactics: second.tactics };
+    return { ...d, name: g.name.slice(0, 60), does: g.does.slice(0, 160), ordinary: g.ordinary || second.ordinary || !!d.source, tactics: second.tactics };
   });
   // Two groups with one name would look like one group.
   const used = new Map<string, number>();

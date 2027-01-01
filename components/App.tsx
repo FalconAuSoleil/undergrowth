@@ -205,7 +205,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
 
   const active = field?.groups.find((g) => g.id === group);
   const groups = field?.groups.length ?? 0;
-  const crowd = field ? signed(field.groups).size < groups : false;
+  const crowd = field ? signed(field.groups, window.innerWidth < 820).size < groups : false;
   const graded = new Set(field?.groups.map((g) => g.level)).size > 1;
 
   return (

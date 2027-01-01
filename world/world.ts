@@ -93,7 +93,7 @@ export class World {
     (this.uniforms.uMap.value as THREE.Texture).dispose();
     const l = (this.plan = layout(field));
     this.spots = [...l.own, ...l.tulips, ...l.press];
-    this.signed = signed(field.groups);
+    this.signed = signed(field.groups, this.canvas.clientWidth < 820);
     this.uniforms.uMap.value = texture(l.map.data, l.map.size);
     const g = (this.content = new THREE.Group());
     g.add(grass(l, this.uniforms, this.opts.blades ?? 120_000), sunflowers(l, this.uniforms), daisies(l, this.uniforms), tulips(l, this.uniforms), roots(l, this.uniforms), sharedRoots(l, this.uniforms));
@@ -259,8 +259,7 @@ export class World {
       const i = l.bulbs.indexOf(b);
       const { w, h } = this.sizes.get(b.group.id) ?? { w: 150, h: 80 };
       let top = p.y + 6;
-      // On a phone, a crowd has its names in the list only.
-      const named = this.signed.has(b.group.id) && !(small && this.signed.size < l.bulbs.length);
+      const named = this.signed.has(b.group.id);
       if (only < 0 && !named) { this.sink.delete(b.group.id); out.push({ id: b.group.id, kind: "group", x: p.x, y: p.y, stem: 0, visible: false }); continue; }
       let fits = true;
       if (only < 0) for (let k = 0; ; k++) {

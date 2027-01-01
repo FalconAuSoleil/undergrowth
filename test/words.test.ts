@@ -13,7 +13,7 @@ const fields = readdirSync("public/cases").filter((f) => f !== "index.json").map
 const ps = Array.from({ length: 200 }, () => post({ views: 1_234_567 }));
 const some = (a: number, b: number, level: Level = "shared") => ({ postIds: ps.slice(a, b).map((p) => p.id), level }) as Group;
 const results = [judge({ posts: ps.slice(0, 5), groups: [] }), judge({ posts: ps, groups: [] }), judge({ posts: ps, groups: [some(0, 20)] }), judge({ posts: ps, groups: [some(0, 20, "organised"), some(20, 30)] }), judge({ posts: ps, groups: [some(0, 20, "warning"), some(20, 30)] })];
-const ours = [...ui, ...results.flatMap((v) => [v.sentence]), ...fields.flatMap((f) => [f.about, f.plan.context, ...f.themes.map((s) => s.title), ...f.groups.flatMap((g) => [g.name, g.does, g.why])])];
+const ours = [...ui, ...results.flatMap((v) => [v.sentence]), ...fields.flatMap((f) => [f.about, f.plan.context, ...f.themes.map((s) => s.title), ...f.groups.flatMap((g) => [g.name, g.does])])];
 
 describe("our own words", () => {
   it("are found at all", () => expect(ours.length).toBeGreaterThan(40));
@@ -24,6 +24,6 @@ describe("our own words", () => {
     for (const t of ours) for (const s of t.split(/(?<=[.?!:])\s+/)) expect(s.split(/\s+/).length, s).toBeLessThanOrEqual(22);
   });
   it("name no state", () => {
-    for (const t of [...ui, ...results.flatMap((v) => [v.sentence]), ...fields.flatMap((f) => f.groups.flatMap((g) => [g.name, g.why]))]) expect(t).not.toMatch(/\b(russia\w*|china|chinese|iran\w*|kremlin|moscow)\b/i);
+    for (const t of [...ui, ...results.flatMap((v) => [v.sentence]), ...fields.flatMap((f) => f.groups.flatMap((g) => [g.name, g.does]))]) expect(t).not.toMatch(/\b(russia\w*|china|chinese|iran\w*|kremlin|moscow)\b/i);
   });
 });

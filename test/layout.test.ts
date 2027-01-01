@@ -46,6 +46,7 @@ describe("an island with many groups", () => {
     expect(signed(few).size).toBe(5);
     expect([...signed(many)].every((id) => many.find((g) => g.id === id)!.level !== "shared")).toBe(true);
     expect(signed(many).size).toBe(6);
+    expect([signed(crowd(4).groups, true).size, signed(few, true).size]).toEqual([4, 0]);
   });
 });
 

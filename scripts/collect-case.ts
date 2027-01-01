@@ -40,6 +40,6 @@ writeFileSync(indexFile, `${JSON.stringify(index.some((e) => e.slug === slug) ? 
 console.log(field.verdict, field.work);
 console.table(field.networks);
 for (const g of field.groups) {
-  console.log(`\n${g.name}: ${g.postIds.length} posts, ${g.accounts} accounts, ${g.how.join("+")}, ${g.level}, ${g.networks.join("+")}, ${g.views} views\n  ${g.why}`);
+  console.log(`\n${g.name}: ${g.postIds.length} posts, ${g.accounts} accounts, ${g.how.join("+")}, ${g.level}, ${g.networks.join("+")}, ${g.views} views\n  ${g.does}`);
   for (const id of g.exhibit) { const p = field.posts.find((x) => x.id === id)!; console.log("   ", (g.how[0] === "spoken" ? p.heard ?? "" : p.text).slice(0, 140).replace(/\s+/g, " ")); }
 }

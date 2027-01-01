@@ -22,7 +22,7 @@ You can also keep one network: click its logo.
 
 ## We show what accounts did. We do not blame.
 
-- **A group is not always bad.** Unions, clubs and news pages work together too. Each card gives an ordinary reason.
+- **A group is not always bad.** Unions, clubs and news pages work together too.
 - **We cannot see why.** Posts can show that accounts work together. They cannot show what these accounts want, or who pays them. So we never say it.
 - **Own words does not mean true.** It means that we found no one else who posts the same thing.
 
@@ -37,7 +37,7 @@ You can also keep one network: click its logo.
 | Compare | `gemini-embedding-2` | Turns texts and key pictures into numbers, in one space for all languages. It only chooses the pairs that are worth a second look. |
 | Check | `gemini-decision-2` | Answers closed questions with a probability. Same text in other words? Same filmed recording? Which theme? It writes nothing. |
 | Search again | `gemini-helium`, with two tools | Takes the text of a group, picks its rarest words, and searches for more copies. It reads the results, tries again, or stops. It also looks for a newspaper that published the same text: then copying it is normal. |
-| Explain | `gemini-helium` | Names each group, quotes the words that try to influence people, and gives an ordinary reason. |
+| Explain | `gemini-helium` | Names each group and quotes the words that try to influence people. |
 
 All calls go through `@google/genai`: the Interactions API, the Decisions API and the embeddings. Typed answers use a JSON schema, and Zod checks them again.
 

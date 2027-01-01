@@ -27,9 +27,10 @@ const FLOOR = 0.95;
 
 /**
  * The groups that have their name written in the earth. With many groups, only the ones that matter:
- * the others show their name under the pointer, and in the list.
+ * the others show their name under the pointer, and in the list. A phone has room for four names.
  */
-export function signed(groups: Group[]): Set<string> {
+export function signed(groups: Group[], small = false): Set<string> {
+  if (small && groups.length > 4) return new Set();
   const rank = (g: Group) => (g.level === "warning" ? 2 : 1);
   const deep = groups.filter((g) => g.level !== "shared").sort((a, b) => rank(b) - rank(a) || (b.views ?? 0) - (a.views ?? 0)).slice(0, 6);
   const near = groups.filter((g) => g.level === "shared");
