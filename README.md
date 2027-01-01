@@ -32,7 +32,7 @@ You can also keep one network: click its logo.
 
 | Step | Model | Job |
 | --- | --- | --- |
-| Prepare | `gemini-helium` | Reads the request, or watches a YouTube video. Writes the searches in the languages of the story, with the words of each side, and a list of names for the listener. It refuses to search for private people. |
+| Search engine | `gemini-helium` | Reads the request, or watches a YouTube video. Writes the searches in the languages of the story, with the words of each side, and a list of names for the listener. It refuses to search for private people. |
 | Listen | `gemini-transcribe-1` | Writes down what people say, and the second when each word starts. YouTube only gives an address, so `gemini-3.5-flash-lite` opens it, sound only. |
 | Compare | `gemini-embedding-2` | Turns texts and key pictures into numbers, in one space for all languages. It only chooses the pairs that are worth a second look. |
 | Check | `gemini-decision-2` | Answers closed questions with a probability. Same text in other words? Same filmed recording? Which theme? It writes nothing. |

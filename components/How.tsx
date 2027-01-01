@@ -15,14 +15,14 @@ const SHARED = [
 /** Two videos with two titles. People say the same words in both. */
 const Clip = ({ title }: { title: string }) => <div className="clip"><p><SameVideo />{title}</p><p><mark>“I was there last night with my brother…”</mark></p></div>;
 const STEPS: { job: string; model: string; does: string; show?: ReactNode }[] = [
-  { job: "Prepare", model: "gemini-helium", does: "It turns your story into searches. For a protest in Paris, it searches in French and in English, with the words of people for and against." },
+  { job: "Search engine", model: "gemini-helium", does: "It turns your story into searches. For a protest in Paris, it searches in French and in English, with the words of people for and against." },
   {
     job: "Listen", model: "gemini-transcribe-1", does: "It writes down what people say in each video. So we compare the words people say, not only the titles.",
     show: <><div className="pair"><Clip title="My evening in town" /><Clip title="Please watch this" /></div><p className="soft">Two different titles, but the same words in the video.</p></>,
   },
+  { job: "Watch", model: "gemini-embedding-2", does: "It looks at key pictures from each video. So we find the same video again, even cropped or with new text on it." },
   { job: "Compare", model: "gemini-embedding-2", does: "It turns texts and pictures into numbers. Close numbers mean close posts, even in two languages." },
   { job: "Check", model: "gemini-decision-2", does: "It takes two close posts and answers one question, for example “Is it the same video?” It gives a score. Under 90%, the answer is no." },
-  { job: "Search again", model: "gemini-helium", does: "Our first search misses some posts. So Gemini searches for the text of a group again, to see how far it went. If a newspaper published this text, copying it is normal." },
 ];
 
 export function How({ ref, field }: { ref: Ref<HTMLDialogElement>; field: Field | null }) {
@@ -67,7 +67,7 @@ export function How({ ref, field }: { ref: Ref<HTMLDialogElement>; field: Field 
       </div>
 
       <h3>How we use Gemini</h3>
-      <p>Each job has its own model.</p>
+      <p>We chose the right model for each job.</p>
       <ol className="steps">{STEPS.map(({ job, model, does, show }) => <li key={job}><div><b>{job}</b><code>{model}</code></div><div><p>{does}</p>{show}</div></li>)}</ol>
 
       <h3>What we cannot say</h3>
