@@ -86,9 +86,9 @@ describe("spending", () => {
     vi.useFakeTimers({ now: Date.now() + 86_400_000 * 4, toFake: ["Date"] });
     vi.stubEnv("APIFY_DAILY_USD", "9");
     spent = 0;
-    await collect({ ...plan, queries: ["a", "b", "c", "d"].map((q) => ({ lang: "fr", q })), hashtags: ["x", "y", "z"] }, LIVE);
-    // TikTok refuses a ceiling under 0.50 $. There, the number of videos holds the price: 0.0085 $ each at most.
-    const first = calls.flatMap((c) => c.match(/maxTotalChargeUsd=([\d.]+)/)?.[1] ?? []).map(Number).map((x) => (x === 0.5 ? LIVE.tiktok * 0.0085 : x));
+    await collect({ ...plan, queries: ["a", "b", "c", "d", "e", "f"].map((q) => ({ lang: "fr", q })), hashtags: ["x", "y", "z"] }, LIVE);
+    // TikTok refuses a ceiling under 0.50 $. There, the number of videos holds the price: 0.007 $ each at most.
+    const first = calls.flatMap((c) => c.match(/maxTotalChargeUsd=([\d.]+)/)?.[1] ?? []).map(Number).map((x) => (x === Math.max(0.5, +(LIVE.tiktok * 0.007).toFixed(2)) ? LIVE.tiktok * 0.007 : x));
     expect(first).toHaveLength(3);
     calls.length = 0;
     await instagram({ plan, max: 15, seconds: 10, light: true });

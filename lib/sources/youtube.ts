@@ -47,7 +47,7 @@ export const readYoutube = (videos: Video[], channels: Channel[]): Found[] => {
 /** The official API of YouTube. Free, about a hundred searches a day. */
 export async function youtube(s: Search): Promise<Found[]> {
   const { plan } = s;
-  const pages = await Promise.all(plan.queries.slice(0, 3).map(({ q, lang }) =>
+  const pages = await Promise.all(plan.queries.slice(0, 5).map(({ q, lang }) =>
     api<{ id: { videoId?: string } }>("search", { part: "snippet", type: "video", maxResults: "50", order: "relevance", q, relevanceLanguage: lang, publishedAfter: new Date(plan.from).toISOString(), publishedBefore: new Date(plan.to).toISOString() })));
   const ids = [...new Set(pages.flat().map((i) => i.id.videoId).filter((x): x is string => !!x))];
   const chunks = (l: string[]) => Array.from({ length: Math.ceil(l.length / 50) }, (_, i) => l.slice(i * 50, i * 50 + 50).join(","));

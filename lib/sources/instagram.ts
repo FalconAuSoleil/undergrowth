@@ -25,9 +25,11 @@ export async function instagram(s: Search): Promise<Found[]> {
     maxResultsPerKeyword: Math.max(12, Math.ceil((s.max * 1.6) / keywords.length)),
     maxResults: Math.ceil(s.max * 1.6),
     onlyPostsNewerThan: day(s.plan.from),
-    includeRelatedTopics: false,
+    // A search has about 45 reels, and most are too old. So we read its neighbours too, and Gemini drops what is off topic.
+    includeRelatedTopics: !s.light,
+    requireKeywordMatch: !!s.light,
     searchCreatorReels: false,
     includeComments: false,
-  }, { usd: +Math.max(0.03, s.max * 1.6 * 0.0009).toFixed(2), seconds: s.seconds });
+  }, { usd: +Math.max(0.03, s.max * 1.6 * 0.0007).toFixed(2), seconds: s.seconds });
   return tidy(readInstagram(items), s);
 }

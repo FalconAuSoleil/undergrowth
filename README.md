@@ -81,7 +81,7 @@ The code is in `lib/detect/`. The tests of the rules are `groups`, `shared`, `rh
 | YouTube | YouTube Data API | free, with a daily limit |
 | News | Google News RSS | free |
 
-One search costs 0.40 $ of Apify at most. Three brakes protect the bill:
+One search costs 1.50 $ of Apify at most. Three brakes protect the bill:
 
 - Each search asks for a small, fixed number of posts.
 - The site refuses a new search when the day's budget or the month's budget is almost spent (`APIFY_DAILY_USD` and `APIFY_MONTHLY_USD`). It checks this before it calls Gemini.

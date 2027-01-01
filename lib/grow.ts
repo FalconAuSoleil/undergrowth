@@ -14,7 +14,7 @@ import type { Field, Found, Group, GrowEvent, Network, Pair, Plan, Platform, Pos
 import { total } from "./words";
 
 const MINUTE = 60_000;
-const BROKE = "We reached the search limit for now. Each search costs money. Open an example, or come back tomorrow.";
+const BROKE = "We have no search credit left. Each search costs money. You can still open an example.";
 const ORDER: Platform[] = ["tiktok", "instagram", "youtube", "facebook", "press"];
 
 /**
@@ -42,7 +42,7 @@ export async function finish(slug: string, plan: Plan, collected: Found[], missi
   const videos = Math.min(size.listen, found.filter((p) => p.video).length);
   if (videos) say(`Gemini is listening to ${videos} videos.`);
   const work: Work = { pairs: 0, checks: 0, unsure: 0, searches: 0 };
-  const { posts: listened, reels } = await hear(found, size.listen, Math.min(size.seconds * 0.55, 300), plan.names);
+  const { posts: listened, reels } = await hear(found, size.listen, Math.min(size.seconds * 0.3, 300), plan.names);
   say(`Gemini is reading ${found.length.toLocaleString("en-US")} posts to find the themes.`);
   say("Gemini is comparing every post with the others.");
   // A comparison that fails is a comparison we do not have. The words are still compared by the code.

@@ -27,7 +27,8 @@ export const readFacebook = (items: Item[]): Found[] =>
   });
 
 export async function facebook(s: Search): Promise<Found[]> {
-  const searchQueries = s.plan.queries.map((q) => q.q);
+  // Slow to read: three searches are what fits in the time of a visit.
+  const searchQueries = s.plan.queries.slice(0, 3).map((q) => q.q);
   const items = await runActor<Item>("topapi/facebook-search-posts-scraper", {
     searchQueries,
     sortBy: "top",
@@ -38,6 +39,6 @@ export async function facebook(s: Search): Promise<Found[]> {
     includePostDetails: true,
     // Without it, the tool stops at the first page when most posts are too old. Each page costs 0.004 $.
     checkEveryQuery: true,
-  }, { usd: +(s.max * 0.0034 + 0.06).toFixed(2), seconds: s.seconds });
+  }, { usd: +(s.max * 0.0042 + 0.02).toFixed(2), seconds: s.seconds });
   return tidy(readFacebook(items), s);
 }

@@ -8,11 +8,11 @@ import { youtube } from "./sources/youtube";
 import type { Found, Network, Plan, Platform } from "./types";
 import { NAME } from "./words";
 
-/** Posts asked from each network. A live visit stays small: every post from Apify costs money. */
+/** Posts asked from each network. Every post from Apify costs money, and the host stops a visit after five minutes. */
 export type Size = Record<Platform, number> & { listen: number; seconds: number; /** Extra searches that Gemini may decide to run, and where. */ follow: { searches: number; networks: Platform[]; seconds: number } };
-export const LIVE: Size = { tiktok: 15, instagram: 60, facebook: 10, youtube: 60, press: 60, listen: 45, seconds: 100, follow: { searches: 2, networks: ["youtube", "instagram"], seconds: 45 } };
+export const LIVE: Size = { tiktok: 140, instagram: 180, facebook: 40, youtube: 200, press: 60, listen: 120, seconds: 165, follow: { searches: 2, networks: ["youtube", "instagram"], seconds: 30 } };
 /** The most that one visit can cost on Apify, all its runs together. A test adds them up. */
-export const LIVE_USD = 0.4;
+export const LIVE_USD = 1.5;
 /** The prepared examples are collected once, so they can go further. */
 export const PREPARED: Size = { tiktok: 150, instagram: 150, facebook: 150, youtube: 140, press: 90, listen: 400, seconds: 600, follow: { searches: 10, networks: ["youtube", "instagram", "tiktok", "facebook"], seconds: 240 } };
 
