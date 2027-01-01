@@ -42,6 +42,7 @@ export function findSync(posts: Post[], reaction: Reaction = REACTION): { groups
   });
 
   const pairs = new Map<string, { a: string; b: string; hits: SyncLink["hits"] }>();
+  const same: [Post, Post][] = [];
   for (const o of overlaps(pool)) {
     const [x, y] = pool[o.a].t <= pool[o.b].t ? [pool[o.a], pool[o.b]] : [pool[o.b], pool[o.a]];
     if (x.author === y.author) continue;
@@ -52,21 +53,35 @@ export function findSync(posts: Post[], reaction: Reaction = REACTION): { groups
       if (isHeadline[o.a] || isHeadline[o.b]) continue;
       if (x.links.some((l) => y.links.includes(l))) continue;
     }
+    same.push([x, y]);
     const [a, b] = [x.author, y.author].sort();
     const key = `${a}|${b}`;
     (pairs.get(key) ?? pairs.set(key, { a, b, hits: [] }).get(key)!).hits.push({ x, y, gap });
   }
 
+  // Two questions, one correction for both: do these two keep doing it, and did this crowd do it all at once?
   const list = [...pairs.values()].map((p) => ({ ...p, hits: distinct(p.hits) }));
-  // Every shared text counts, slow ones included: keeping only the fast ones would fake significance.
-  const adjusted = adjust(list.map((p) => combined(p.hits.map((h) => asFastAs(h.gap, reaction)))));
+  const crowds = crowdsOf(same);
+  const adjusted = adjust([
+    // Every shared text counts, slow ones included: keeping only the fast ones would fake significance.
+    ...list.map((p) => combined(p.hits.map((h) => asFastAs(h.gap, reaction)))),
+    // Delay of each account behind the first one. A text that goes viral spreads over hours and passes.
+    ...crowds.map((c) => combined(c.slice(1).map((p) => asFastAs((p.t - c[0].t) / 1000, reaction)))),
+  ]);
   const links = list
     .map((p, i): SyncLink => ({ ...p, luck: adjusted[i] }))
     .filter((l) => l.luck <= FDR && median(l.hits.map((h) => h.gap)) <= 900)
     // One coincidence between two private people is never enough to say anything about them.
-    .filter((l) => l.hits.length >= 2 || l.hits.every((h) => h.x.authorIsPublic && h.y.authorIsPublic) || sharedBy(l, list) >= 3);
-
-  return { groups: components(links), tested: list.length };
+    .filter((l) => l.hits.length >= 2 || l.hits.every((h) => h.x.authorIsPublic && h.y.authorIsPublic));
+  crowds.forEach((c, i) => {
+    const luck = adjusted[list.length + i];
+    if (luck > FDR || c.length < (c.some(isPrivate) ? 4 : 3)) return;
+    for (const p of c.slice(1)) {
+      const gap = (p.t - c[0].t) / 1000;
+      if (gap <= 900) links.push({ a: c[0].author, b: p.author, hits: [{ x: c[0], y: p, gap }], luck });
+    }
+  });
+  return { groups: components(links), tested: list.length + crowds.length };
 }
 
 /** One text published three times is one event, not three. */
@@ -78,12 +93,20 @@ function distinct(hits: SyncLink["hits"]): SyncLink["hits"] {
   return kept;
 }
 
-/** How many different accounts published this same text within the quarter hour. */
-function sharedBy(l: SyncLink, all: { a: string; b: string; hits: SyncLink["hits"] }[]): number {
-  const who = new Set<string>();
-  const ids = new Set(l.hits.flatMap((h) => [h.x.id, h.y.id]));
-  for (const p of all) for (const h of p.hits) if (h.gap <= 900 && (ids.has(h.x.id) || ids.has(h.y.id))) who.add(p.a).add(p.b);
-  return who.size;
+/** Groups posts that carry the same text, and keeps the first copy of each account, in order. */
+function crowdsOf(same: [Post, Post][]): Post[][] {
+  const group = new Map<string, string>();
+  const byId = new Map<string, Post>();
+  const find = (x: string): string => (group.get(x) === undefined || group.get(x) === x ? x : find(group.get(x)!));
+  for (const [x, y] of same) {
+    byId.set(x.id, x).set(y.id, y);
+    group.set(find(x.id), find(y.id));
+  }
+  const sets = new Map<string, Post[]>();
+  for (const p of byId.values()) (sets.get(find(p.id)) ?? sets.set(find(p.id), []).get(find(p.id))!).push(p);
+  return [...sets.values()]
+    .map((s) => s.sort((p, q) => p.t - q.t).filter((p, i, all) => all.findIndex((o) => o.author === p.author) === i))
+    .filter((s) => s.length >= 3);
 }
 
 export const median = (v: number[]): number => {

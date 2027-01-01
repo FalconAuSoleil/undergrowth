@@ -17,7 +17,7 @@ const iso = (t: number) => new Date(t).toISOString();
  * The window is cut into slices and each slice is read on its own: the field keeps its real shape in time.
  */
 export async function bluesky(queries: { lang: string; q: string }[], from: number, to: number, budget: number): Promise<Post[]> {
-  const slices = Math.max(1, Math.min(14, Math.ceil((to - from) / 86_400_000)));
+  const slices = Math.max(4, Math.min(14, Math.ceil((to - from) / 43_200_000)));
   const step = (to - from) / slices;
   const jobs = queries.flatMap((q) => Array.from({ length: slices }, (_, i) => ({ ...q, a: from + i * step, b: from + (i + 1) * step })));
   const per = Math.max(10, Math.min(100, Math.ceil((budget * 1.6) / jobs.length)));

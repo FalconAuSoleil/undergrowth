@@ -65,6 +65,12 @@ describe("findSync", () => {
     const o = { platform: "bluesky" as const, authorIsPublic: false, text: A };
     expect(findSync([post({ ...o, author: "x" }), post({ ...o, author: "y", t: T0 + 1000 })], R).groups).toEqual([]);
   });
+  it("catches a crowd that publishes one text all at once, and lets a viral one go", () => {
+    const o = { platform: "bluesky" as const, authorIsPublic: false, text: A };
+    const at = (step: number) => Array.from({ length: 12 }, (_, i) => post({ ...o, author: `u${i}`, t: T0 + i * step }));
+    expect(findSync(at(2500), R).groups[0]?.outlets).toHaveLength(12);
+    expect(findSync(at(9 * 60_000), R).groups).toEqual([]);
+  });
   it("ignores cross-posting, newswires, share buttons and declared bots", () => {
     const priv = { platform: "bluesky" as const, authorIsPublic: false };
     const twice = (a: Partial<Post>, b: Partial<Post>) => [A, B].flatMap((text, i) => [post({ text, t: T0 + i * 9e6, ...a }), post({ text, t: T0 + i * 9e6 + 1000, ...b })]);

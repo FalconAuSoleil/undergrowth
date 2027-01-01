@@ -113,8 +113,27 @@ export class World {
   }
 
   hero() { this.digGoal = 0; this.clear(); this.go({ target: new THREE.Vector3(0, 0.5, 0), az: 0.5, el: 0.17, dist: 24 }); this.drift = true; }
-  overview() { this.digGoal = 0; this.clear(); this.go({ target: new THREE.Vector3(0, -0.6, 0), az: this.cam.az, el: 0.42, dist: 30 }); this.drift = true; }
-  underground() { this.digGoal = 1; this.clear(); this.go({ target: new THREE.Vector3(0, -2.5, 0), az: this.cam.az, el: 0.02, dist: 27 }); this.drift = true; }
+  overview() { this.digGoal = 0; this.clear(); this.go({ target: new THREE.Vector3(0, -0.6, 0), az: this.cam.az, el: 0.42, dist: 33 }); this.drift = true; }
+  underground() { this.digGoal = 1; this.clear(); this.go({ target: new THREE.Vector3(0, -2.7, 0), az: near(this.cam.az, this.clearest()), el: 0.02, dist: 29 }); this.drift = false; }
+
+  /** The side from which boxes and owners hide each other the least. */
+  private clearest(): number {
+    const l = this.plan;
+    if (!l || !l.boxes.length) return this.cam.az;
+    let best = { az: this.cam.az, score: -Infinity };
+    for (let k = 0; k < 120; k++) {
+      const az = (k / 120) * Math.PI * 2;
+      const across = (p: { x: number; z: number }) => Math.cos(az) * p.x - Math.sin(az) * p.z;
+      const room = (list: { x: number; z: number }[]) => {
+        const v = list.map(across).sort((a, b) => a - b);
+        return v.length < 2 ? 4 : Math.min(...v.slice(1).map((q, i) => q - v[i]));
+      };
+      const turn = Math.abs(Math.atan2(Math.sin(az - this.cam.az), Math.cos(az - this.cam.az)));
+      const score = Math.min(room(l.boxes), 3.6) + Math.min(room(l.actors), 4) - turn * 0.12;
+      if (score > best.score) best = { az, score };
+    }
+    return best.az;
+  }
 
   private clear() {
     this.uniforms.uRoot.value = -1;
@@ -136,7 +155,7 @@ export class World {
     if (below) {
       const a = l.actors[b.actor];
       this.digGoal = 1;
-      this.go({ target: new THREE.Vector3((b.x + a.x) / 2, -2.5, (b.z + a.z) / 2), az: near(this.cam.az, az), el: 0.0, dist: 18.5 });
+      this.go({ target: new THREE.Vector3((b.x + a.x) / 2, -2.6, (b.z + a.z) / 2), az: near(this.cam.az, az), el: 0.0, dist: 20.5 });
     } else {
       this.digGoal = 0;
       this.go({ target: new THREE.Vector3(b.rug.x, b.rug.y, b.rug.z), az: near(this.cam.az, az), el: 0.5, dist: Math.max(8, Math.hypot(b.rug.w, b.rug.d) * 2.1) });
@@ -231,19 +250,27 @@ export class World {
     const l = this.plan;
     if (!l) return [];
     const out: Pin[] = [];
-    const facing = (x: number, z: number) => Math.sin(this.cam.az) * x + Math.cos(this.cam.az) * z;
+    const only = this.uniforms.uRoot.value as number;
     for (const s of l.stories) {
       const p = this.project(s.x, s.y, s.z);
       out.push({ id: s.id, kind: "story", x: p.x, y: p.y, visible: p.ok && this.dig < 0.2 });
     }
-    l.boxes.forEach((b) => {
+    l.boxes.forEach((b, i) => {
       const p = this.project(b.x, b.y, b.z);
-      out.push({ id: b.root.id, kind: "box", x: p.x, y: p.y, visible: p.ok && this.dig > 0.75 && facing(b.x, b.z) > -6 });
+      out.push({ id: b.root.id, kind: "box", x: p.x, y: p.y, visible: p.ok && this.dig > 0.75 && (only < 0 || only === i) });
     });
-    l.actors.forEach((a) => {
+    l.actors.forEach((a, i) => {
       const p = this.project(a.x, a.y - 0.1, a.z);
-      out.push({ id: a.id, kind: "actor", x: p.x, y: p.y, visible: p.ok && this.dig > 0.92 });
+      out.push({ id: a.id, kind: "actor", x: p.x, y: p.y, visible: p.ok && this.dig > 0.92 && (only < 0 || l.boxes[only].actor === i) });
     });
+    // Labels never sit on top of each other: the lower one slides down.
+    for (const kind of ["story", "box", "actor"] as const) {
+      const shown = out.filter((p) => p.kind === kind && p.visible).sort((a, b) => a.y - b.y);
+      const [w, h] = kind === "story" ? [150, 46] : kind === "box" ? [150, 42] : [190, 58];
+      shown.forEach((p, i) => shown.slice(0, i).forEach((o) => {
+        if (Math.abs(o.x - p.x) < w && p.y - o.y < h) p.y = o.y + h;
+      }));
+    }
     if (this.pinned) {
       const s = this.spots[this.uniforms.uHover.value as number];
       if (s) { const p = this.project(s.x, s.y + 0.6, s.z); out.push({ id: s.post.id, kind: "post", x: p.x, y: p.y, visible: p.ok }); }

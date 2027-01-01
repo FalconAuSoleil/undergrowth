@@ -1,0 +1,283 @@
+{
+ "measuredAt": "2027-01-01",
+ "falseAlarms": {
+  "topics": 24,
+  "posts": 19951,
+  "accounts": 15706,
+  "pairsTested": 135,
+  "groups": 0,
+  "accountsFlagged": 0
+ },
+ "swarms": [
+  {
+   "accounts": 2,
+   "texts": 1,
+   "jitter": 5,
+   "found": 0
+  },
+  {
+   "accounts": 2,
+   "texts": 1,
+   "jitter": 30,
+   "found": 0
+  },
+  {
+   "accounts": 2,
+   "texts": 1,
+   "jitter": 120,
+   "found": 0
+  },
+  {
+   "accounts": 2,
+   "texts": 1,
+   "jitter": 600,
+   "found": 0
+  },
+  {
+   "accounts": 2,
+   "texts": 1,
+   "jitter": 3600,
+   "found": 0
+  },
+  {
+   "accounts": 2,
+   "texts": 2,
+   "jitter": 5,
+   "found": 0.96
+  },
+  {
+   "accounts": 2,
+   "texts": 2,
+   "jitter": 30,
+   "found": 0.4
+  },
+  {
+   "accounts": 2,
+   "texts": 2,
+   "jitter": 120,
+   "found": 0.28
+  },
+  {
+   "accounts": 2,
+   "texts": 2,
+   "jitter": 600,
+   "found": 0
+  },
+  {
+   "accounts": 2,
+   "texts": 2,
+   "jitter": 3600,
+   "found": 0
+  },
+  {
+   "accounts": 2,
+   "texts": 4,
+   "jitter": 5,
+   "found": 1
+  },
+  {
+   "accounts": 2,
+   "texts": 4,
+   "jitter": 30,
+   "found": 0.96
+  },
+  {
+   "accounts": 2,
+   "texts": 4,
+   "jitter": 120,
+   "found": 0.56
+  },
+  {
+   "accounts": 2,
+   "texts": 4,
+   "jitter": 600,
+   "found": 0
+  },
+  {
+   "accounts": 2,
+   "texts": 4,
+   "jitter": 3600,
+   "found": 0
+  },
+  {
+   "accounts": 5,
+   "texts": 1,
+   "jitter": 5,
+   "found": 1
+  },
+  {
+   "accounts": 5,
+   "texts": 1,
+   "jitter": 30,
+   "found": 0.56
+  },
+  {
+   "accounts": 5,
+   "texts": 1,
+   "jitter": 120,
+   "found": 0.04
+  },
+  {
+   "accounts": 5,
+   "texts": 1,
+   "jitter": 600,
+   "found": 0
+  },
+  {
+   "accounts": 5,
+   "texts": 1,
+   "jitter": 3600,
+   "found": 0
+  },
+  {
+   "accounts": 5,
+   "texts": 2,
+   "jitter": 5,
+   "found": 1
+  },
+  {
+   "accounts": 5,
+   "texts": 2,
+   "jitter": 30,
+   "found": 0.96
+  },
+  {
+   "accounts": 5,
+   "texts": 2,
+   "jitter": 120,
+   "found": 0.2
+  },
+  {
+   "accounts": 5,
+   "texts": 2,
+   "jitter": 600,
+   "found": 0
+  },
+  {
+   "accounts": 5,
+   "texts": 2,
+   "jitter": 3600,
+   "found": 0
+  },
+  {
+   "accounts": 5,
+   "texts": 4,
+   "jitter": 5,
+   "found": 1
+  },
+  {
+   "accounts": 5,
+   "texts": 4,
+   "jitter": 30,
+   "found": 1
+  },
+  {
+   "accounts": 5,
+   "texts": 4,
+   "jitter": 120,
+   "found": 0.86
+  },
+  {
+   "accounts": 5,
+   "texts": 4,
+   "jitter": 600,
+   "found": 0.02
+  },
+  {
+   "accounts": 5,
+   "texts": 4,
+   "jitter": 3600,
+   "found": 0
+  },
+  {
+   "accounts": 12,
+   "texts": 1,
+   "jitter": 5,
+   "found": 1
+  },
+  {
+   "accounts": 12,
+   "texts": 1,
+   "jitter": 30,
+   "found": 1
+  },
+  {
+   "accounts": 12,
+   "texts": 1,
+   "jitter": 120,
+   "found": 0.96
+  },
+  {
+   "accounts": 12,
+   "texts": 1,
+   "jitter": 600,
+   "found": 0
+  },
+  {
+   "accounts": 12,
+   "texts": 1,
+   "jitter": 3600,
+   "found": 0
+  },
+  {
+   "accounts": 12,
+   "texts": 2,
+   "jitter": 5,
+   "found": 1
+  },
+  {
+   "accounts": 12,
+   "texts": 2,
+   "jitter": 30,
+   "found": 1
+  },
+  {
+   "accounts": 12,
+   "texts": 2,
+   "jitter": 120,
+   "found": 1
+  },
+  {
+   "accounts": 12,
+   "texts": 2,
+   "jitter": 600,
+   "found": 0
+  },
+  {
+   "accounts": 12,
+   "texts": 2,
+   "jitter": 3600,
+   "found": 0
+  },
+  {
+   "accounts": 12,
+   "texts": 4,
+   "jitter": 5,
+   "found": 1
+  },
+  {
+   "accounts": 12,
+   "texts": 4,
+   "jitter": 30,
+   "found": 1
+  },
+  {
+   "accounts": 12,
+   "texts": 4,
+   "jitter": 120,
+   "found": 1
+  },
+  {
+   "accounts": 12,
+   "texts": 4,
+   "jitter": 600,
+   "found": 0.01
+  },
+  {
+   "accounts": 12,
+   "texts": 4,
+   "jitter": 3600,
+   "found": 0
+  }
+ ]
+}

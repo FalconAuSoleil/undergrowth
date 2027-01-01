@@ -172,13 +172,13 @@ export function layout(field: Field): Layout {
     const spin = (i / Math.max(1, actorIds.length)) * Math.PI * 2 + 0.6;
     return { id, x: cx * 0.3 + Math.cos(spin) * 1.7, z: cz * 0.25 + Math.sin(spin) * 0.9, y: known ? -5.3 - (i % 2) * 0.5 : -4.9, known };
   });
-  spread(actors, 3.1);
+  spread(actors, 3.6);
   const boxes = field.roots.map((root, i): Box => {
     const actor = actorIds.indexOf(root.actorId);
     const a = actors[actor];
     return { root, actor, rug: rugs[i], x: rugs[i].x * 0.62 + a.x * 0.2, z: rugs[i].z * 0.62 + a.z * 0.2, y: -2.5 - (i % 3) * 0.35 };
   });
-  spread(boxes, 2.3);
+  spread(boxes, 2.9);
 
   const stories = field.stories.map((s, i) => {
     const mine = [...wild, ...pressSpots].filter((w) => w.story === i);

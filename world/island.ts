@@ -37,7 +37,7 @@ export function island(uniforms: Uniforms): { group: THREE.Group; dispose: () =>
   // The body: rings of vertices going down, narrowing and roughening like torn earth.
   const seg = 160;
   const rows = 46;
-  const depth = 7.4;
+  const depth = 8.8;
   const pos: number[] = [];
   const idx: number[] = [];
   const noise = (a: number, y: number) =>
@@ -46,7 +46,7 @@ export function island(uniforms: Uniforms): { group: THREE.Group; dispose: () =>
     const t = j / rows;
     for (let i = 0; i <= seg; i++) {
       const a = (i / seg) * Math.PI * 2;
-      const profile = Math.pow(1 - t, 0.62) * (1 - 0.16 * Math.sin(t * Math.PI));
+      const profile = Math.pow(1 - t, 0.5) * (1 - 0.16 * Math.sin(t * Math.PI));
       const r = R * profile * (1 + noise(a, t * 7) * 0.34 * Math.min(1, t * 4));
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
@@ -114,7 +114,7 @@ export function island(uniforms: Uniforms): { group: THREE.Group; dispose: () =>
   const q = new THREE.Quaternion();
   for (let i = 0; i < 90; i++) {
     const y = -0.9 - rnd() * 5;
-    const r = (0.55 + 0.45 * rnd()) * R * 0.86 * Math.pow(1 - -y / 7.6, 0.62);
+    const r = (0.72 + 0.28 * rnd()) * R * 0.84 * Math.pow(1 - -y / 9, 0.5);
     const a = rnd() * 6.28;
     const s = 0.04 + rnd() * rnd() * 0.24;
     q.setFromEuler(new THREE.Euler(rnd() * 6, rnd() * 6, rnd() * 6));

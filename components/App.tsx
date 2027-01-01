@@ -88,7 +88,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
     setScene("growing");
     w.load(f);
     w.overview();
-    w.setOffset(window.innerWidth < 820 ? 0 : 0.13, 0);
+    w.setOffset(window.innerWidth < 820 ? 0 : 0.16, window.innerWidth < 820 ? -0.14 : -0.055);
     w.grow(9, () => setScene("field"));
   }, []);
 
@@ -143,8 +143,9 @@ export function App({ cases }: { cases: CaseCard[] }) {
 
   // The evidence card takes the right side: the world steps aside.
   useEffect(() => {
-    if (scene === "home" || scene === "growing" || window.innerWidth < 820) return;
-    world.current?.setOffset(root ? -0.02 : 0.13, root ? -0.06 : 0);
+    if (scene === "home" || scene === "growing") return;
+    if (window.innerWidth < 820) { world.current?.setOffset(0, root ? -0.24 : -0.16); return; }
+    world.current?.setOffset(root ? -0.07 : 0.16, root ? -0.13 : scene === "under" ? -0.05 : -0.055);
   }, [root, scene]);
 
   // Drag to turn, wheel to zoom, tap to read.

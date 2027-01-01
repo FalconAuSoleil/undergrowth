@@ -5,7 +5,7 @@ import reaction from "@/data/reaction.json";
 export function How({ ref, field }: { ref: Ref<HTMLDialogElement>; field: Field | null }) {
   return (
     <dialog ref={ref} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
-      <h2>How we know</h2>
+      <h2 tabIndex={-1} autoFocus style={{ outline: "none" }}>How we know</h2>
       <h4>Plastic is measured, not guessed</h4>
       <p>People repeat each other all the time. What they cannot do is repeat each other instantly, again and again. We timed {reaction.samples} pairs of ordinary accounts on everyday topics, from baking to birdwatching: half of them took more than {Math.round(Math.exp(reaction.mu) / 60)} minutes. A group turns to plastic only when its pace would be a fluke against that.</p>
       <h4>Gemini can clear, never accuse</h4>

@@ -54,7 +54,7 @@ export async function* grow(request: string): AsyncGenerator<GrowEvent> {
     const step = async (platform: Platform, label: string, run: Promise<Post[]>) => {
       const posts = await run.catch(() => null);
       coverage.push({ platform, label, posts: posts?.length ?? 0, ok: posts !== null });
-      say(posts ? `${label}: ${posts.length.toLocaleString("en-US")} posts.` : `${label} did not answer.`);
+      say(posts ? `${label}: ${posts.length.toLocaleString("en-US")} ${posts.length === 1 ? "post" : "posts"}.` : `${label} did not answer.`);
       return posts ?? [];
     };
     const all = (await Promise.all([
