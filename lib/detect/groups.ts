@@ -9,7 +9,7 @@ const SPOKEN = { words: 30, shared: 0.6 };
 /** Two people with the same sentence is a coincidence or a couple of friends. Three is a pattern worth showing. */
 export const PEOPLE = 3;
 
-export type Draft = Omit<Group, "name" | "does" | "why" | "signs">;
+export type Draft = Omit<Group, "name" | "does" | "why" | "signs" | "tactics" | "level">;
 
 /**
  * Finds groups of posts from different people that share the same words, written or spoken.

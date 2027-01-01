@@ -223,8 +223,11 @@ export function layout(field: Field): Layout {
   const ux = Math.cos(front);
   const uz = -Math.sin(front);
   const across = (p: { x: number; z: number }) => p.x * ux + p.z * uz;
+  // They share the whole width of the rock, in the same order as their flowers: every name needs room.
   const wish = field.groups.map((_, i) => { const mine = beds.filter((b) => b.group === i); return (mine.reduce((v, b) => v + across(b), 0) / (mine.length || 1)) * 0.7; });
-  const at = line(wish, Math.min(2.9, 11 / Math.max(1, field.groups.length - 1)));
+  const order = [...wish.keys()].sort((a, b) => wish[a] - wish[b]);
+  const gap = Math.min(4.2, 11 / Math.max(1, wish.length - 1));
+  const at = wish.map((_, i) => (order.indexOf(i) - (wish.length - 1) / 2) * gap);
   // The rock is narrow at the bottom: only bulbs near its middle hang low. Starting from the edges, close neighbours take turns.
   const low = new Map<number, boolean>();
   for (const i of [...at.keys()].sort((a, b) => Math.abs(at[b]) - Math.abs(at[a]))) {
@@ -250,14 +253,4 @@ function facing(beds: { x: number; z: number }[]): number {
     if (room > best.room + 1e-6) best = { az, room };
   }
   return best.az;
-}
-
-/** Keeps the order of the wished positions, guarantees a gap, and centres the row. */
-function line(wish: number[], gap: number): number[] {
-  const order = wish.map((u, i) => ({ u, i })).sort((a, b) => a.u - b.u);
-  for (let k = 1; k < order.length; k++) order[k].u = Math.max(order[k].u, order[k - 1].u + gap);
-  const mid = order.length ? (order[0].u + order[order.length - 1].u) / 2 : 0;
-  const out = new Array<number>(wish.length);
-  for (const o of order) out[o.i] = o.u - mid;
-  return out;
 }

@@ -2,21 +2,22 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Field, GrowEvent, Platform, Post } from "@/lib/types";
-import { percent, split, together, weigh } from "@/lib/detect/impact";
-import { big, NAME, tiny } from "@/lib/words";
+import { percent, split, weigh } from "@/lib/detect/impact";
+import { tell } from "@/lib/detect/verdict";
+import { NAME, tiny } from "@/lib/words";
 import type { Pin, World } from "@/world/world";
 import { lines, useGuide } from "./useGuide";
 import { GroupCard } from "./GroupCard";
 import { How } from "./How";
-import { Daisy, Sunflower, Tulip } from "./icons";
+import { Daisy, Logo, Sunflower, Tulip } from "./icons";
 import type { CaseCard } from "./types";
 
 type Scene = "home" | "growing" | "field" | "under";
 
 const n = (v: number) => v.toLocaleString("en-US");
-const size = (w: { posts: number; views: number | null; likes: number | null }, write = tiny) => (w.views ? `${write(w.views)} views` : w.likes ? `${write(w.likes)} likes` : `${n(w.posts)} ${w.posts === 1 ? "post" : "posts"}`);
+const size = (w: { posts: number; views: number | null; likes: number | null }) => (w.views ? `${tiny(w.views)} views` : w.likes ? `${tiny(w.likes)} likes` : `${n(w.posts)} ${w.posts === 1 ? "post" : "posts"}`);
 /** The island before the first search: grass and sky. */
-const EMPTY: Field = { slug: "empty", plan: { topic: "", title: "", context: "", languages: [], queries: [], hashtags: [], from: 0, to: 0 }, collectedAt: 0, posts: [], themes: [], groups: [], networks: [], dropped: 0, verdict: { kind: "thin", headline: "", sentence: "", own: 0, same: 0, press: 0 } };
+const EMPTY: Field = { slug: "empty", plan: { topic: "", title: "", context: "", languages: [], queries: [], hashtags: [], from: 0, to: 0 }, about: "", collectedAt: 0, posts: [], themes: [], groups: [], networks: [], dropped: 0, verdict: { kind: "thin", sentence: "", own: 0, same: 0, press: 0 } };
 const when = (t: number) => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 
 export function App({ cases }: { cases: CaseCard[] }) {
@@ -74,6 +75,8 @@ export function App({ cases }: { cases: CaseCard[] }) {
       if (!el) continue;
       el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
       el.style.setProperty("--stem", `${p.stem.toFixed(1)}px`);
+      // The world needs the size of each name to keep them apart. Measured once: it does not change with the camera.
+      if (!world.current?.sizes.has(p.id)) { const b = el.firstElementChild as HTMLElement; world.current?.sizes.set(p.id, { w: b.offsetWidth, h: b.offsetHeight }); }
       el.style.zIndex = String(Math.round(p.y));
       el.classList.toggle("off", !p.visible);
     }
@@ -172,7 +175,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
   // The evidence card takes the right side: the world steps aside.
   useEffect(() => {
     if (scene === "home" || scene === "growing") return;
-    if (window.innerWidth < 820) { world.current?.setOffset(0, group ? -0.24 : scene === "under" ? -0.2 : -0.19); return; }
+    if (window.innerWidth < 820) { world.current?.setOffset(0, group ? -0.24 : scene === "under" ? -0.2 : -0.215); return; }
     world.current?.setOffset(group ? -0.07 : scene === "under" ? 0.145 : 0.175, group ? -0.13 : scene === "under" ? -0.05 : -0.055);
   }, [group, scene]);
 
@@ -204,6 +207,9 @@ export function App({ cases }: { cases: CaseCard[] }) {
     else if (hit?.spot) setTip({ post: hit.spot.post, same: false, x: e.clientX, y: e.clientY });
   };
 
+  // A label changes size with its text: the world measures them again.
+  useEffect(() => { world.current?.sizes.clear(); }, [field, scene, network]);
+
   const active = field?.groups.find((g) => g.id === group);
   const groups = field?.groups.length ?? 0;
 
@@ -221,15 +227,15 @@ export function App({ cases }: { cases: CaseCard[] }) {
 
       <div className="pins" ref={pinBox}>
         {field && (scene === "field" || scene === "growing") && themes.map(({ id, title, all, share }) => (
-          <div key={id} className="pin plot off" data-pin={id}><div>{title}<small><span>{size(all)}</span>{share && scene === "field" && <em>{share.replace("less than ", "<")} by groups</em>}</small></div></div>
+          <div key={id} className="pin plot off" data-pin={id}><div>{title}<small><span>{size(all)}</span>{share && scene === "field" && <em>{share.replace("less than ", "<")} from groups</em>}</small></div></div>
         ))}
         {field && scene === "under" && field.groups.map((g) => (
-          <div key={g.id} className="pin group off" data-pin={g.id}><button onClick={() => showGroup(g.id)}>{g.name}<small>{g.views ? `${tiny(g.views)} views` : `${n(g.postIds.length)} posts`}{together(g) && <em>work together</em>}</small></button></div>
+          <div key={g.id} className="pin group off" data-pin={g.id}><button onClick={() => showGroup(g.id)}>{g.name}<small>{g.views ? `${tiny(g.views)} views` : `${n(g.postIds.length)} posts`}{g.level !== "shared" && <em className={g.level}>{g.level === "warning" ? "warning signs" : "looks organised"}</em>}</small></button></div>
         ))}
       </div>
 
       <header className="top">
-        <button className="mark" onClick={home}>Undergrowth</button>
+        <div><button className="mark" onClick={home}>Undergrowth</button>{field && (scene === "growing" || scene === "under") && <span className="story">{field.plan.title}</span>}</div>
         <nav>
           <button className="link" onClick={() => how.current?.showModal()}>How it works</button>
           {scene !== "home" && <button className="link" onClick={home}>New search</button>}
@@ -239,7 +245,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
       {scene === "home" && (
         <section className="panel home rise">
           <h1>Who is really talking about this?</h1>
-          <p className="lede">Type a news story. See what people post about it, and if groups of accounts work together on it.</p>
+          <p className="lede">Type a news story. See what people post about it, and spot possible malicious accounts in the trend.</p>
           <form className="ask" onSubmit={(e) => { e.preventDefault(); void growLive(topic); }}>
             <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="A protest, a rumour, a YouTube link…" aria-label="News story to search" maxLength={300} disabled={busy} />
             <button className="btn" disabled={busy || !topic.trim()}>{busy ? "Searching…" : "Search"}</button>
@@ -248,7 +254,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
           {busy ? (
             <ol className="log paper" role="status">{log.map((l, i) => <li key={i} className={i === log.length - 1 ? "now" : ""}>{l}</li>)}</ol>
           ) : (
-            cases.length > 0 && <div className="chips"><span>Or try one of these:</span>{cases.map((c) => <button key={c.slug} className="link" onClick={() => void openCase(c.slug)}>{c.title}</button>)}</div>
+            cases.length > 0 && <div className="chips paper"><span>Or try one of these:</span>{cases.map((c) => <button key={c.slug} className="link" onClick={() => void openCase(c.slug)}>{c.title}</button>)}</div>
           )}
         </section>
       )}
@@ -264,20 +270,21 @@ export function App({ cases }: { cases: CaseCard[] }) {
         <section className="panel rise" key={guide.question ?? "verdict"}>
           {guide.question ? <Answer guide={guide} /> : (
             <>
-              <h2>{network ? `The story on ${NAME[network]}` : field.verdict.headline}</h2>
-              <p className="lede">{network ? `We count ${size({ posts: tally.own + tally.same, views: tally.views, likes: tally.likes }, big)}. ${tally.same ? `${n(tally.same)} ${tally.same === 1 ? "post is" : "posts are"} from groups.` : "We found no group there."}` : field.verdict.sentence}</p>
+              <h2>{field.plan.title}</h2>
+              <p className="lede">{field.about}</p>
+              <p className="found">{network && `On ${NAME[network]}: `}{tell(field, network).map((t, i) => <span key={t} className={i === 2 ? "look" : undefined}>{t} </span>)}</p>
               <ul className="tally">
                 <li><Sunflower /><span><b>{n(tally.own)}</b> on their own</span></li>
-                <li><Tulip /><span><b>{n(tally.same)}</b> in groups</span></li>
+                <li><Tulip /><span><b>{n(tally.same)}</b> from groups</span></li>
                 <li><Daisy /><span><b>{n(tally.press)}</b> news</span></li>
               </ul>
               <div className="nets" role="group" aria-label="Show one network">
-                {field.networks.filter((v) => v.posts && v.platform !== "press").map((v) => <button key={v.platform} aria-pressed={network === v.platform} onClick={() => only(network === v.platform ? null : v.platform)}>{NAME[v.platform]}</button>)}
+                {field.networks.filter((v) => v.posts && v.platform !== "press").map((v) => <button key={v.platform} title={NAME[v.platform]} aria-label={NAME[v.platform]} aria-pressed={network === v.platform} onClick={() => only(network === v.platform ? null : v.platform)}><Logo platform={v.platform} /></button>)}
               </div>
             </>
           )}
           <div className="row">
-            <button className={`btn ${groups ? "wire" : ""}`} onClick={under}>Look underground</button>
+            <button className={`btn ${groups ? "wire" : ""}`} onClick={under}>{groups ? `See the ${groups === 1 ? "group" : `${groups} groups`}` : "Look underground"}</button>
             {guide.question && <button className="btn plain" onClick={() => { guide.reset(); surface(); }}>Back to the result</button>}
           </div>
         </section>
@@ -287,13 +294,13 @@ export function App({ cases }: { cases: CaseCard[] }) {
         <section className="panel rise" key={`u${guide.question ?? ""}${group ? 1 : 0}`}>
           {guide.question ? <Answer guide={guide} /> : group ? null : (
             <>
-              <h2>{groups ? "The groups under the story" : "No group here"}</h2>
-              <p className="lede">{groups ? "Each bulb is a group of accounts that post the same text. Click one to see what they did." : "Every post we found has its own words."}</p>
+              <h2>{groups ? `${groups} ${groups === 1 ? "group" : "groups"} of accounts` : "No group here"}</h2>
+              <p className="lede">{groups ? "Each group copies one text. Click a name to see what it did." : "Every post we found has its own words."}</p>
             </>
           )}
           <div className="row">
             <button className="btn" onClick={surface}>Back to the surface</button>
-            {group && <button className="btn plain" onClick={under}>See all roots</button>}
+            {group && <button className="btn plain" onClick={under}>See all groups</button>}
           </div>
         </section>
       )}

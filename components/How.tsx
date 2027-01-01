@@ -16,8 +16,11 @@ export function How({ ref, field }: { ref: Ref<HTMLDialogElement>; field: Field 
       <p>Gemini writes down what people say in the videos. Then it finds what people post about. Each theme has its own garden.</p>
       <h4>3. We look for groups</h4>
       <p>Sometimes {PEOPLE} or more accounts post the same text. Then their flowers become tulips, and they share a root. A simple rule decides this, not Gemini. Gemini can remove a group. It can never add one.</p>
-      <h4>4. We check if they work together</h4>
-      <p>We say so when half of the posts come within one hour, and the rest of the story is much slower. Or when the same accounts share several texts, or post one text many times.</p>
+      <h4>4. We check how each group acts</h4>
+      <p><b>Looks organised</b>: most of the posts came within one hour, while the story was much slower. Or the same accounts share several texts, or post one text many times.</p>
+      <p><b>Warning signs</b>: the group looks organised, and something more. Most accounts are new, or they hide words from search. Or the text calls for violence, insults a whole group, or is a “personal” story that many accounts tell.</p>
+      <h4>5. Gemini reads how the text tries to influence people</h4>
+      <p>For example, it asks people to share fast. Gemini must quote the exact words. We check that the quote is really in the posts.</p>
       <h4>A group is not always bad</h4>
       <p>Unions, clubs and news pages work together too. We show what accounts did. We cannot see why, and we never say who is responsible.</p>
       <h4>What we cannot see</h4>

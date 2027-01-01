@@ -6,27 +6,30 @@ import { askJson, DATA_RULE, PLAIN, READER, THINKER } from "./client";
 /** What people wrote, then what they said. Many captions are only hashtags. */
 const line = (p: Found, i: number) => `${i}. ${p.text.replace(/\s+/g, " ").slice(0, 220)}${p.heard ? ` | says: ${p.heard.replace(/\s+/g, " ").slice(0, 320)}` : ""}`;
 
-/** Reads a sample spread over time, and names the few things people really post about. */
-async function nameThemes(plan: Plan, posts: Found[]) {
-  const stride = Math.max(1, posts.length / 220);
-  const sample = Array.from({ length: Math.min(220, posts.length) }, (_, i) => posts[Math.floor(i * stride)]);
+/** Evenly spread over time. */
+const some = (posts: Found[], most: number) => Array.from({ length: Math.min(most, posts.length) }, (_, i) => posts[Math.floor((i * posts.length) / Math.min(most, posts.length))]);
+
+/** Reads a sample, tells what happened, and names the few things people really post about. */
+async function readStory(plan: Plan, posts: Found[]) {
+  const news = some(posts.filter((p) => p.platform === "press"), 40);
+  const sample = some(posts.filter((p) => p.platform !== "press"), 220);
   return askJson({
     model: THINKER,
     thinking: "low",
-    system: `You read public posts about one story and find the themes that people post about. ${DATA_RULE}
-Give three to five themes that do not overlap, the largest first.
+    system: `You read news headlines and public posts about one story. You tell what happened, then you find the themes that people post about. ${DATA_RULE}
+about: one or two short sentences, 30 words at most, for someone who never heard of this story. Say what happened, where and when. Use the news first. When it is only a claim, write "People say that". Do not name private people, and do not say who is right.
+themes: give three to five themes that do not overlap, the largest first.
 - title: two to four plain English words that say what the posts are about and how they feel about it. Examples: "Anger at the police", "Anger at the rioters", "Calls to join", "Videos from the street". Opposite opinions are different themes, and both get equally strong words.
 - what: one sentence that lets someone else decide if a post belongs to it.
 Describe what the posts say. Do not judge whether it is true or right. ${PLAIN}`,
-    input: `Story: ${plan.topic}\n\n${sample.map(line).join("\n")}`,
-    schema: z.object({ themes: z.array(z.object({ title: z.string(), what: z.string() })).min(2).max(5) }),
+    input: `Story: ${plan.topic}\n${plan.context}\n\nNews headlines:\n${news.map(line).join("\n")}\n\nPosts:\n${sample.map(line).join("\n")}`,
+    schema: z.object({ about: z.string(), themes: z.array(z.object({ title: z.string(), what: z.string() })).min(2).max(5) }),
   });
 }
 
 /** Every post gets one theme, or is set aside as off topic. Batches run side by side. */
-export async function sortPosts(plan: Plan, posts: Found[]): Promise<{ themes: Theme[]; kept: Found[]; dropped: number }> {
-  const social = posts.filter((p) => p.platform !== "press");
-  const { themes } = await nameThemes(plan, social);
+export async function sortPosts(plan: Plan, posts: Found[]): Promise<{ about: string; themes: Theme[]; kept: Found[]; dropped: number }> {
+  const { about, themes } = await readStory(plan, posts);
   const size = 70;
   const batches = Array.from({ length: Math.ceil(posts.length / size) }, (_, i) => posts.slice(i * size, (i + 1) * size));
   const menu = themes.map((t, i) => `${i}: ${t.title}. ${t.what}`).join("\n");
@@ -53,5 +56,5 @@ Answer with one number per post, in order: the number of the theme it fits best,
     kept.push(p);
     (l === undefined ? rest : out[l]).postIds.push(p.id);
   }));
-  return { themes: [...out, rest].filter((t) => t.postIds.length), kept, dropped };
+  return { about: about.slice(0, 260), themes: [...out, rest].filter((t) => t.postIds.length), kept, dropped };
 }

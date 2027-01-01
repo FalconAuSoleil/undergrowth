@@ -1,6 +1,6 @@
 # Undergrowth
 
-**What do people post about this story? Is someone pushing it together? How big is it?**
+**What do people post about this story? Do some accounts push it together? How big is it?**
 
 Type a news story, or paste a YouTube link. We find public posts about it on TikTok, Instagram, YouTube and Facebook. Each post becomes a flower on a 3D island, and each theme has its own garden.
 
@@ -16,7 +16,7 @@ Made for *Build the future with the Gemini API: New Year Virtual Hackathon*, Jan
 ## Two things to do
 
 1. **See the themes and their size.** Each garden shows its views, and how much of them comes from groups.
-2. **Look underground.** Click a bulb to see what a group did: how many accounts, how fast, on which networks, and how many views it has.
+2. **Look underground.** Click a name to see what a group did: how many accounts, how fast, on which networks, how many views, and how its text tries to influence people.
 
 You can also keep one network, or ask a question. Gemini answers and moves the camera to the facts.
 
@@ -35,7 +35,7 @@ You can also keep one network, or ask a question. Gemini answers and moves the c
 | Scout | `gemini-helium` | Reads the request, or watches the YouTube video, and writes the search plan, with the words of each side. It refuses to search for private people. |
 | **Listener** | `gemini-3.5-flash-lite` | Listens to the videos and writes down what people say, word for word. Sound only, first three minutes. |
 | Sorter | `gemini-helium`, `gemini-3.5-flash-lite` | Finds the themes in what people write and say. Then it puts every post in a theme, and removes the ones about something else. |
-| Explainer | `gemini-helium` | Names each group, says what its text asks, and looks for an ordinary reason. It can remove a group when the shared words mean nothing. |
+| Explainer | `gemini-helium` | Names each group, says what its text asks, quotes the words that try to influence people, and looks for an ordinary reason. It can remove a group when the shared words mean nothing. |
 | Guide | `gemini-helium` | Answers questions with function calls that move the 3D camera, open the cards or keep one network. |
 
 All calls use the Interactions API with `@google/genai`. Typed answers use a JSON schema and are checked again with Zod.
@@ -52,11 +52,23 @@ Two people can read the same text in two videos and write two different captions
 - Every post must match the same central post. So a group cannot drift from one text to another.
 - News articles are never grouped. Newspapers print the same agency reports every day.
 
-A shared text alone is ordinary. We say that accounts **seem to work together** only when we also see one of these:
+### Three levels
 
-- Half of the posts came within one hour, and the group was three times as sudden as the whole story.
-- Two or more of the accounts share another text too.
-- Two or more of the accounts posted the text several times.
+| Level | What we saw |
+| --- | --- |
+| They only share a text | Nothing more. This is ordinary. |
+| **Looks organised** | Half of the posts came within one hour, and the group was three times as sudden as the whole story. Or two accounts also share another text. Or two accounts posted the text several times. |
+| **Warning signs** | The group looks organised, and there is more. Most accounts are less than two months old. Or most posts hide words from search with letters of another alphabet. Or the text calls for violence, insults a whole group, or is a "personal" story that several accounts tell. |
+
+- **Words alone never raise the level.** An angry text that strangers share is only an angry text.
+- **Gemini must quote.** It names how a text tries to influence people, and copies the exact words. If the quote is in none of the posts, the code throws the claim away (`proven` in `lib/gemini/explainer.ts`).
+- **Gemini can lower the level, never raise it alone.** A news headline, an official text or a song that many people copy stays ordinary.
+- We look for habits in everything we collected, even posts about other topics.
+- A date without a time does not count as "the same hour".
+
+"Warning signs" does not mean guilty. It means: look at this one first.
+
+These signs come from public research on accounts that act together, such as CooRnet (Giglietto and others, 2020) and "Uncovering coordinated networks on social media" (Pacheco and others, 2021).
 
 The code is in `lib/detect/`, and `test/groups.test.ts` and `test/impact.test.ts` show each rule.
 
@@ -79,6 +91,7 @@ A search costs about 0.45 $. Two brakes protect the bill: each run has its own m
 - We count only the views of the groups themselves. We cannot know how many people saw other posts because of them.
 - We do not read private groups or X.
 - We miss a text that people change a lot, or translate.
+- Only YouTube says when an account was opened. On the other networks we cannot see new accounts.
 - On Instagram we only search video posts.
 - Facebook hides the views of photos and texts. There, the size of the flower comes from the likes.
 
@@ -108,13 +121,13 @@ lib/gemini/    the five roles        lib/grow.ts   all the steps, streamed to th
 world/         the 3D island         components/   the page around it
 ```
 
-Next.js, React and TypeScript. The island uses three.js with our own shaders and shapes. We did not download any 3D model or image.
+Next.js, React and TypeScript. The island uses three.js with our own shaders and shapes. We did not download any 3D model or picture.
 
 ## What is new, and what is not
 
-We made all the code, design and data in this repository during the hackathon. The question comes from an earlier hackathon project of ours, a dashboard. We did not reuse its code, design or data. We used an AI coding assistant.
+We made all the code, design and data in this repository during the hackathon. The question comes from an earlier hackathon project of ours, a dashboard. We learned there which signs are useful, for example two accounts that meet again on several texts. We did not reuse its code, design or data: everything here is written again, for other networks. We used an AI coding assistant.
 
-Made by others: the libraries `@google/genai`, `next`, `react`, `three`, `postprocessing` and `zod`, the font Bricolage Grotesque (SIL Open Font License), and the three Apify tools above. Posts belong to their authors. We show short parts of them.
+Made by others: the libraries `@google/genai`, `next`, `react`, `three`, `postprocessing` and `zod`, the font Bricolage Grotesque (SIL Open Font License), the logos of the networks from [Simple Icons](https://simpleicons.org) (CC0), and the three Apify tools above. The logos belong to their owners, and posts to their authors. We show short parts of them.
 
 ## Licence
 

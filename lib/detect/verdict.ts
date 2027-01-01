@@ -1,24 +1,37 @@
-import type { Field, Group, Verdict } from "../types";
+import type { Field, Platform, Verdict } from "../types";
 import { big, total } from "../words";
-import { percent, together } from "./impact";
+import { percent, split } from "./impact";
 
-/** Below this, there are too few posts to say anything. */
+/** Below this, there are too few posts to say anything about groups. */
 const MIN = 25;
 
-/** Counts, never causes. Are there groups, how large are they, and how much of the story is theirs? Not who, and not why. */
-export function judge(posts: Field["posts"], groups: Pick<Group, "postIds" | "signs">[]): Verdict {
-  const held = new Set(groups.flatMap((g) => g.postIds));
-  const social = posts.filter((p) => p.platform !== "press");
-  const all = social.length;
-  const same = held.size;
-  const base = { own: all - same, same, press: posts.length - all };
-  if (all < MIN) return { ...base, kind: "thin", headline: "Too few posts to tell", sentence: `We found only ${all} ${all === 1 ? "post" : "posts"}. Try a bigger story.` };
-  if (!groups.length) return { ...base, kind: "none", headline: "We found no group here", sentence: `All ${all} posts use their own words.` };
+type Told = Pick<Field, "posts" | "groups">;
 
-  const views = total(social.filter((p) => held.has(p.id)).map((p) => p.views));
-  const k = groups.length;
-  const close = groups.filter(together).length;
-  const size = views ? `They have ${big(views)} views, ${percent(views, total(social.map((p) => p.views)))} of the story.` : `They made ${same} of ${all} posts.`;
-  const signs = !close ? "" : close === k ? (k === 1 ? " Its accounts seem to work together." : " Their accounts seem to work together.") : ` In ${close === 1 ? "one" : close} of them, the accounts seem to work together.`;
-  return { ...base, kind: "groups", headline: k === 1 ? "One group shares the same text" : `${k} groups share the same texts`, sentence: `${k === 1 ? size.replace("They have", "It has").replace("They made", "It made") : size}${signs}` };
+/** The result, one short sentence at a time: how big it is, how much comes from groups, and what these groups look like. */
+export function tell(field: Told, network: Platform | null = null): string[] {
+  const { own, groups: held } = split(field, network);
+  const all = [...own, ...held];
+  const count = `${all.length.toLocaleString("en-US")} ${all.length === 1 ? "post" : "posts"}`;
+  if (!network && all.length < MIN) return [`We found only ${count}. That is too few to look for groups.`];
+
+  const views = total(all.map((p) => p.views));
+  const ids = new Set(held.map((p) => p.id));
+  const k = field.groups.filter((g) => g.postIds.some((id) => ids.has(id))).length;
+  const warned = field.groups.filter((g) => g.level === "warning" && g.postIds.some((id) => ids.has(id))).length;
+  const organised = field.groups.filter((g) => g.level === "organised" && g.postIds.some((id) => ids.has(id))).length;
+  const look = warned ? `${k === 1 ? "This group" : warned === k ? "All of them" : warned === 1 ? "One of them" : `${warned} of them`} ${warned === 1 ? "shows" : "show"} warning signs.`
+    : organised ? `${k === 1 ? "This group" : organised === k ? "All of them" : organised === 1 ? "One of them" : `${organised} of them`} ${organised === 1 ? "looks" : "look"} organised.` : "";
+  const share = views ? `${percent(total(held.map((p) => p.views)), views)} of these views` : `${percent(held.length, all.length)} of these posts`;
+  return [
+    views ? `${count}, ${big(views)} views.` : `${count}.`,
+    k ? `${share[0].toUpperCase()}${share.slice(1)} come from ${k === 1 ? "one group" : `${k} groups`} of accounts that copy the same text.` : "We found no group of accounts that copy the same text.",
+    look,
+  ].filter(Boolean);
+}
+
+/** Counts, never causes: not who, and not why. */
+export function judge(field: Told): Verdict {
+  const { own, groups } = split(field);
+  const all = own.length + groups.length;
+  return { kind: all < MIN ? "thin" : field.groups.length ? "groups" : "none", sentence: tell(field).join(" "), own: own.length, same: groups.length, press: field.posts.length - all };
 }

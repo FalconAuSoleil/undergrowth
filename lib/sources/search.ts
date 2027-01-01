@@ -11,7 +11,7 @@ export const day = (t: number) => new Date(t).toISOString().slice(0, 10);
 interface Raw {
   id: string; handle: string; name: string; followers?: number | null; isPage?: boolean;
   url: string | null; t: number; text: string; lang?: string | null; views: number | null; likes: number | null;
-  seconds: number | null; video: Found["video"];
+  seconds: number | null; video: Found["video"]; born?: number | null;
 }
 
 /** The one place where a person becomes a code. */
@@ -24,7 +24,7 @@ export function toFound(platform: Exclude<Platform, "press">, r: Raw): Found {
     authorIsPublic: isPublic,
     url: isPublic ? r.url : null,
     t: r.t, text: r.text, lang: r.lang ?? null, views: r.views, likes: r.likes, heard: null,
-    who: samePerson(r.handle), seconds: r.seconds, video: r.video,
+    who: samePerson(r.handle), seconds: r.seconds, video: r.video, born: r.born ?? null,
   };
 }
 

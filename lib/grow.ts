@@ -1,6 +1,6 @@
 import { collect, LIVE, type Size } from "./collect";
 import { findGroups } from "./detect/groups";
-import { signsOf } from "./detect/impact";
+import { levelOf, signsOf } from "./detect/impact";
 import { judge } from "./detect/verdict";
 import { explain } from "./gemini/explainer";
 import { hear } from "./gemini/listener";
@@ -39,7 +39,7 @@ export async function finish(slug: string, plan: Plan, collected: Found[], missi
   if (videos) say(`Gemini is listening to ${videos} videos.`);
   const listened = await hear(found, size.listen, Math.min(size.seconds, 300));
   say(`Gemini is reading ${found.length.toLocaleString("en-US")} posts to find the themes.`);
-  const { themes, kept: heard, dropped } = await sortPosts(plan, listened);
+  const { about, themes, kept: heard, dropped } = await sortPosts(plan, listened);
   say("Looking for posts with the same words.");
   const drafts = findGroups(heard);
   if (drafts.length) say("Gemini is looking for an ordinary reason.");
@@ -47,12 +47,17 @@ export async function finish(slug: string, plan: Plan, collected: Found[], missi
   // Every number on the page comes from the posts that leave the server, so that anyone can add them up again.
   const posts = trim(heard, named);
   const viewsOf = new Map(posts.map((p) => [p.id, p.views]));
-  const groups = named.map((g) => ({ ...g, views: total(g.postIds.map((id) => viewsOf.get(id) ?? null)), signs: signsOf(g, named, heard) }));
+  // Accounts that work together often do it on more than one story: we look for their habits in everything we collected.
+  const everywhere = findGroups(listened);
+  const groups = named.map(({ ordinary, ...g }): Group => {
+    const signs = signsOf(g, everywhere, listened, themes);
+    return { ...g, views: total(g.postIds.map((id) => viewsOf.get(id) ?? null)), signs, level: ordinary ? "shared" : levelOf(signs, g.tactics, g.accounts, g.postIds.length) };
+  });
   const networks = ORDER.map((platform): Network => {
     const mine = posts.filter((p) => p.platform === platform);
     return { platform, posts: mine.length, views: total(mine.map((p) => p.views)), likes: total(mine.map((p) => p.likes)), heard: mine.filter((p) => p.heard !== null).length, missing: missing.get(platform) ?? null };
   });
-  return { slug, plan, collectedAt: Date.now(), posts, themes, groups, networks, dropped, verdict: judge(posts, groups) };
+  return { slug, plan, about, collectedAt: Date.now(), posts, themes, groups, networks, dropped, verdict: judge({ posts, groups }) };
 }
 
 export async function* grow(request: string): AsyncGenerator<GrowEvent> {

@@ -7,7 +7,7 @@ const LANGS = ["en", "fr", "de", "es", "it", "pl", "ro", "nl", "uk", "ru", "pt",
 
 const Scouted = z.object({
   subject: z.enum(["event_or_claim", "public_figure", "private_person", "unclear"]),
-  title: z.string().describe("Two to five words, in English, naming the story"),
+  title: z.string().describe("Two to six plain English words that tell a stranger what the story is, with the place. Example: Protests in Paris"),
   topic: z.string().describe("One neutral English sentence: what the story is"),
   context: z.string().describe("Two neutral English sentences of background. Only what you are sure of"),
   from: z.string().describe("First day to search, YYYY-MM-DD"),

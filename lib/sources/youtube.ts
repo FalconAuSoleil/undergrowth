@@ -11,7 +11,7 @@ interface Video {
   statistics?: { viewCount?: string; likeCount?: string };
   contentDetails?: { duration?: string };
 }
-interface Channel { id: string; snippet?: { customUrl?: string }; statistics?: { subscriberCount?: string; hiddenSubscriberCount?: boolean } }
+interface Channel { id: string; snippet?: { customUrl?: string; publishedAt?: string }; statistics?: { subscriberCount?: string; hiddenSubscriberCount?: boolean } }
 
 /** PT1H2M3S → 3723 */
 export const seconds = (iso = ""): number | null => {
@@ -36,7 +36,7 @@ export const readYoutube = (videos: Video[], channels: Channel[]): Found[] => {
     const c = of.get(v.snippet.channelId);
     const intro = v.snippet.description.split("\n").find((l) => l.trim().length > 20 && !/https?:/.test(l)) ?? "";
     return toFound("youtube", {
-      id: v.id, handle: c?.snippet?.customUrl ?? v.snippet.channelTitle, name: v.snippet.channelTitle, followers: whole(c?.statistics?.subscriberCount),
+      id: v.id, handle: c?.snippet?.customUrl ?? v.snippet.channelTitle, name: v.snippet.channelTitle, followers: whole(c?.statistics?.subscriberCount), born: Date.parse(c?.snippet?.publishedAt ?? "") || null,
       url: `https://www.youtube.com/watch?v=${v.id}`, t: Date.parse(v.snippet.publishedAt), text: decodeEntities([v.snippet.title, intro].filter(Boolean).join(". ")),
       lang: v.snippet.defaultAudioLanguage?.slice(0, 2), views: whole(v.statistics?.viewCount), likes: whole(v.statistics?.likeCount),
       seconds: seconds(v.contentDetails?.duration), video: { page: `https://www.youtube.com/watch?v=${v.id}` },

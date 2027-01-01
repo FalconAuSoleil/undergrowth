@@ -1,21 +1,28 @@
-import type { Field, Group, Post } from "@/lib/types";
-import { percent, together } from "@/lib/detect/impact";
+import type { Field, Group, Level, Post, TacticKind } from "@/lib/types";
+import { percent } from "@/lib/detect/impact";
 import { duration } from "@/lib/duration";
 import { big, list, NAME, total } from "@/lib/words";
 
 const clock = (p: Post) => new Date(p.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 
+const LOOKS: Record<Level, string> = { shared: "They only share a text", organised: "This group looks organised", warning: "This group shows warning signs" };
+const TACTICS: Record<TacticKind, string> = {
+  violence: "It calls for violence", hate: "It insults a whole group of people", personal: "Many accounts tell it as their own story",
+  hurry: "It asks people to share fast", secret: "It says that someone hides the truth", fear: "It tries to scare people",
+};
+
 /** What these accounts did, as counts that anyone can check in the posts. Never a guess. */
-function facts(group: Group, field: Field): string[] {
-  const n = group.postIds.length;
-  const { hour, again, repeat } = group.signs;
+function facts({ postIds, signs: s, spread }: Group): string[] {
+  const n = postIds.length;
+  const many = (k: number) => `${k} ${k === 1 ? "account" : "accounts"}`;
   const out: string[] = [];
-  if (hour >= 3) out.push(`${hour} of ${n} posts came within one hour.`);
-  if (repeat) out.push(`${repeat} ${repeat === 1 ? "account" : "accounts"} posted it several times.`);
-  if (again) out.push(`${again} of these accounts share another text too.`);
-  const themes = field.themes.map((t) => ({ title: t.title, k: group.postIds.filter((id) => t.postIds.includes(id)).length })).filter((t) => t.k).sort((a, b) => b.k - a.k);
-  if (themes[0]) out.push(themes.length === 1 ? `All posts are about “${themes[0].title}”.` : `They post in ${themes.length} themes, most of all “${themes[0].title}”.`);
-  return out;
+  if (s.hour >= 3 && s.hour * 2 >= n) out.push(`${s.hour} of ${n} posts came within one hour.`);
+  if (s.again) out.push(`${many(s.again)} also share another text together.`);
+  if (s.repeat) out.push(`${many(s.repeat)} posted it several times.`);
+  if (s.fresh) out.push(`${many(s.fresh)} ${s.fresh === 1 ? "was" : "were"} less than two months old.`);
+  if (s.hidden) out.push(`${s.hidden} ${s.hidden === 1 ? "post hides" : "posts hide"} words from search with strange letters.`);
+  if (s.after !== null && s.after >= 0.6) out.push(`It came early: ${Math.round(s.after * 100)}% of the posts on this theme came later.`);
+  return out.length ? out : [`${n} posts, over ${duration(spread)}.`];
 }
 
 /** One group: what they did, how far it went, and an ordinary reason. Facts only, no blame. */
@@ -30,8 +37,9 @@ export function GroupCard({ group, field, onClose }: { group: Group; field: Fiel
       {group.views !== null && <>
         <p className="far"><b>{big(group.views)} views</b>{percent(group.views, all)} of the whole story</p>
       </>}
-      <h4>{together(group) ? "They seem to work together" : "They only share a text"}</h4>
-      <ul className="signs">{facts(group, field).map((t) => <li key={t}>{t}</li>)}</ul>
+      <h4>{LOOKS[group.level]}</h4>
+      <ul className="signs">{facts(group).map((t) => <li key={t}>{t}</li>)}</ul>
+      {group.tactics.length > 0 && <><h4>How it tries to influence people</h4><ul className="signs">{group.tactics.map((t) => <li key={t.kind}>{TACTICS[t.kind]}: <q>{t.quote}</q></li>)}</ul></>}
       {pair.length === 2 && (
         <div className="twins">
           <Twin post={pair[0]} spoken={group.how === "spoken"} />

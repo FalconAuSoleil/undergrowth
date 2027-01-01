@@ -26,6 +26,8 @@ export interface Found extends Post {
   /** Same person, same value, even on two networks: reposting yourself is not two people. */
   who: string;
   seconds: number | null;
+  /** When the account was opened, in epoch milliseconds. Only YouTube tells it. */
+  born: number | null;
   /** Where Gemini can watch it: a YouTube page, or the address of a video file. */
   video: { page: string } | { file: string } | null;
 }
@@ -39,7 +41,20 @@ export interface Signs {
   again: number;
   /** Accounts that posted this text several times. */
   repeat: number;
+  /** Accounts opened less than two months before they posted it. */
+  fresh: number;
+  /** Posts that mix look-alike letters of two alphabets, so that a search does not find the word. */
+  hidden: number;
+  /** Share of the other posts on the same theme that came after this group, 0 to 1. null when there are too few. */
+  after: number | null;
 }
+
+/** How a text tries to move people. Gemini names it, and must quote the words that do it. */
+export type TacticKind = "violence" | "hate" | "personal" | "hurry" | "secret" | "fear";
+export interface Tactic { kind: TacticKind; quote: string }
+
+/** What a group looks like, from ordinary to worrying. It describes behaviour, never intentions. */
+export type Level = "shared" | "organised" | "warning";
 
 /** Posts from different people that share the same words, written or spoken. */
 export interface Group {
@@ -56,6 +71,8 @@ export interface Group {
   why: string;
   /** What these accounts did besides sharing a text. Counts only. */
   signs: Signs;
+  tactics: Tactic[];
+  level: Level;
   /** Seconds between the first and the last post. */
   spread: number;
   views: number | null;
@@ -74,7 +91,6 @@ export type VerdictKind = "none" | "groups" | "thin";
 
 export interface Verdict {
   kind: VerdictKind;
-  headline: string;
   sentence: string;
   /** Posts with their own words. */
   own: number;
@@ -108,6 +124,8 @@ export interface Network {
 export interface Field {
   slug: string;
   plan: Plan;
+  /** What happened, in one or two short sentences, for someone who never heard of it. By Gemini, from the news first. */
+  about: string;
   collectedAt: number;
   posts: Post[];
   themes: Theme[];

@@ -23,7 +23,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: l
 .top { position: absolute; inset: var(--gap) var(--gap) auto; display: flex; justify-content: space-between; align-items: baseline; gap: 24px; pointer-events: none; }
 .top > * { pointer-events: auto; }
 .mark { font-weight: 800; font-size: 21px; letter-spacing: -.02em; font-variation-settings: "wdth" 84; }
-.top nav { display: flex; gap: 22px; font-size: 15px; }
+.top nav { display: flex; gap: 22px; font-size: 15px; white-space: nowrap; flex: none; }
 .link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: var(--line); transition: text-decoration-color .2s; }
 .link:hover { text-decoration-color: currentColor; }
 
@@ -34,6 +34,8 @@ h1 { font-weight: 800; font-size: clamp(42px, 6.3vw, 94px); line-height: .93; le
 h2 { font-weight: 800; font-size: clamp(32px, 3.9vw, 58px); line-height: .98; letter-spacing: -.02em; font-variation-settings: "wdth" 82; text-wrap: balance; }
 .lede { margin-top: 18px; font-size: clamp(17px, 1.35vw, 20px); max-width: 33em; color: var(--ink-soft); text-wrap: pretty; }
 .panel:not(.home) .lede { max-width: 23em; }
+.found { margin-top: 14px; max-width: 27em; font-size: 16.5px; line-height: 1.45; font-weight: 600; text-wrap: pretty; } .found .look { display: block; color: #b32a14; }
+.story { margin-left: 16px; font-size: 15px; opacity: .8; }
 .rise > * { animation: rise .7s cubic-bezier(.2,.8,.2,1) both; }
 .rise > *:nth-child(2) { animation-delay: .07s; } .rise > *:nth-child(3) { animation-delay: .14s; } .rise > *:nth-child(4) { animation-delay: .21s; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
@@ -49,7 +51,8 @@ h2 { font-weight: 800; font-size: clamp(32px, 3.9vw, 58px); line-height: .98; le
 .under .btn.plain { background: #1a2a36; color: #eef3ee; } .under .btn.plain:hover { background: #22384a; }
 .btn.wire { background: var(--wire); color: #fff; } .btn.wire:hover { background: #c22f19; }
 .under .btn:not(.wire, .plain) { background: #eef3ee; color: #10202a; }
-.chips { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: baseline; font-size: 16px; }
+.chips { margin-top: 18px; width: fit-content; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: baseline; font-size: 16px; }
+.chips.paper { padding: 10px 18px 12px; }
 .chips span { color: var(--ink-soft); }
 .chips button { font-weight: 650; }
 
@@ -57,8 +60,8 @@ h2 { font-weight: 800; font-size: clamp(32px, 3.9vw, 58px); line-height: .98; le
 .tally li { display: flex; align-items: center; gap: 9px; list-style: none; } .tally { padding: 0; }
 .tally b { font-weight: 750; font-variant-numeric: tabular-nums; }
 .tally svg { width: 22px; height: 22px; flex: none; }
-.nets { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; font-size: 15px; }
-.nets button { padding: 6px 12px 7px; border-radius: 9px; background: #fffdf7b0; font-weight: 600; } .nets button:hover { background: #fffdf7; } .nets button[aria-pressed="true"] { background: #17271c; color: #fffdf7; }
+.nets { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+.nets button { padding: 9px 13px; border-radius: 9px; background: #fffdf7b0; line-height: 0; } .nets svg { width: 22px; height: 22px; } .nets button:hover { background: #fffdf7; } .nets button[aria-pressed="true"] { background: #17271c; } .nets button[aria-pressed="true"] svg { color: #fffdf7 !important; }
 .row { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
 
 .paper { background: #fffdf7; color: #17271c; --ink-soft: #17271cc4; border-radius: 16px; padding: 18px 20px 20px; box-shadow: 0 24px 60px -30px #12303a90; width: fit-content; max-width: min(620px, 100%); }
@@ -76,9 +79,11 @@ h2 { font-weight: 800; font-size: clamp(32px, 3.9vw, 58px); line-height: .98; le
 .pin.plot > div { margin-top: calc(-1 * var(--stem, 80px)); padding: 7px 13px 8px; background: #fffdf7; color: #17271c; border-radius: 10px; box-shadow: 0 14px 34px -16px #12303a90; }
 .pin.plot > div::after { content: ""; position: absolute; left: 50%; top: 100%; height: var(--stem, 80px); width: 2px; margin-left: -1px; background: linear-gradient(#fffdf7, #fffdf780); }
 .pin.plot small { display: block; font-weight: 450; font-size: 14px; } .pin.plot small span { white-space: nowrap; } .pin.plot em { font-style: normal; font-weight: 700; color: #b32a14; margin-left: 5px; white-space: nowrap; }
-.pin.group > button { pointer-events: auto; transform: translate(-50%, 6px); font-size: 18px; font-weight: 750; color: #fff; text-shadow: 0 0 12px #0b0f14, 0 0 4px #0b0f14; max-width: 150px; }
+.pin.group > button { pointer-events: auto; transform: translate(-50%, calc(6px + var(--stem, 0px))); font-size: 18px; font-weight: 750; color: #fff; text-shadow: 0 0 12px #0b0f14, 0 0 4px #0b0f14; max-width: 150px; }
+/* A name that had to move down keeps a thin line to its bulb. */
+.pin.group::before { content: ""; position: absolute; left: 0; top: 4px; width: 1px; height: var(--stem, 0px); background: #ffffff70; }
 .pin.group small { display: block; font-weight: 450; font-size: 14px; color: #eef3eed6; }
-.pin.group em { display: block; font-style: normal; font-weight: 700; color: #ffb3a1; }
+.pin.group em { display: block; font-style: normal; font-weight: 700; color: #ffdf8e; } .pin.group em.warning { color: #ff9d88; }
 .pin.group > button:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 
 .tip { position: absolute; left: 0; top: 0; max-width: 330px; background: #fffdf7; color: #17271c; border-radius: 12px; padding: 12px 15px 13px; font-size: 15px; line-height: 1.4; pointer-events: none; box-shadow: 0 18px 44px -18px #2b170770; }
@@ -123,10 +128,11 @@ dialog h2 { font-size: 38px; } dialog h4 { margin-top: 22px; font-weight: 750; f
   .pin.group > button { font-size: 14.5px; max-width: 120px; } .pin.plot > div { font-size: 13px; padding: 4px 8px 5px; max-width: 170px; } .pin.plot small, .pin.group small { font-size: 12.5px; }
   /* A small screen names the themes and their size. */
   .pin.plot em { display: none; }
-  .tally { margin-top: 12px; gap: 6px 14px; font-size: 14px; } .tally svg { width: 18px; height: 18px; } .tally li { gap: 6px; }
-  .nets { margin-top: 12px; gap: 6px; font-size: 13.5px; } .nets button { padding: 5px 9px 6px; }
+  .tally { margin-top: 12px; gap: 6px 11px; font-size: 13px; } .tally svg { width: 16px; height: 16px; } .tally li { gap: 5px; }
+  .nets { margin-top: 12px; }
   .row { margin-top: 14px; gap: 8px; } .panel:not(.home) .row .btn { padding: 11px 13px; font-size: 15px; }
   h2 { font-size: 29px; } .panel:not(.home) .lede { margin-top: 12px; font-size: 16px; }
+  .found { margin-top: 10px; font-size: 14.5px; } .story { display: block; margin: 2px 0 0; font-size: 13.5px; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .top nav { gap: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

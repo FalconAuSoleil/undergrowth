@@ -29,7 +29,7 @@ export async function press(queries: { lang: string; q: string }[], from: number
     if (seen.has(key)) continue;
     seen.set(key, {
       id: `press:${seen.size}:${host}`, platform: "press", author: host, authorIsPublic: true, url: decodeEntities(tag(i, "link")), t, text: title, lang,
-      views: null, likes: null, heard: null, who: host, seconds: null, video: null,
+      views: null, likes: null, heard: null, who: host, seconds: null, video: null, born: null,
     });
   }
   return [...seen.values()].slice(0, max);

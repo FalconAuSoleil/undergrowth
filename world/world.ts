@@ -55,6 +55,9 @@ export class World {
   private manualUntil = 0;
   private clock = 0;
   private pinned: string | null = null;
+  /** Size on screen of each label, given by the page. */
+  sizes = new Map<string, { w: number; h: number }>();
+  private sink = new Map<string, number>();
   /** The theme we are looking at: it keeps its name, the others hide theirs. */
   private theme: string | null = null;
   private only = 0;
@@ -256,28 +259,44 @@ export class World {
     const signs = l.plots
       .map((p) => ({ p, at: this.project(p.x, p.y + 0.5, p.z), far: this.camera.position.distanceTo(new THREE.Vector3(p.x, p.y, p.z)) }))
       .sort((a, b) => a.far - b.far);
-    const [w, h] = small ? [158, 44] : [216, 56];
-    const boxes: { x: number; top: number }[] = [];
+    const boxes: { x: number; top: number; w: number; h: number }[] = [];
     for (const { p, at } of signs) {
+      // `top` is the lower edge of the label: it stands on its stem.
+      const { w, h } = this.sizes.get(p.id) ?? { w: 200, h: 50 };
       let stem = small ? 30 : 84;
       for (let i = 0; i < 12; i++) {
         const top = at.y - stem;
-        const hit = boxes.find((b) => Math.abs(b.x - at.x) < w && Math.abs(b.top - top) < h);
+        const hit = boxes.find((b) => Math.abs(b.x - at.x) < (b.w + w) / 2 + 6 && top > b.top - b.h - 6 && top - h < b.top + 6);
         if (!hit) break;
-        stem = at.y - hit.top + h;
+        stem = at.y - (hit.top - hit.h - 7);
       }
-      boxes.push({ x: at.x, top: at.y - stem });
+      boxes.push({ x: at.x, top: at.y - stem, w, h });
       out.push({ id: p.id, kind: "plot", x: at.x, y: at.y, stem, visible: at.ok && this.dig < 0.15 && !this.pinned && (!this.theme || this.theme === p.id) });
     }
-    // The largest groups are named first. A name that would cover another one waits for a click on its bulb.
-    const named: { x: number; y: number }[] = [];
-    const [gw, gh] = small ? [112, 62] : [134, 72];
-    l.bulbs.forEach((b, i) => {
+    // Every group has its name under its bulb. Where there is no room, the name moves down until it is free.
+    const bulbs = l.bulbs.map((b) => {
       const p = this.project(b.x, b.y - b.size * 0.5, b.z);
-      const room = only >= 0 ? only === i : !named.some((o) => Math.abs(o.x - p.x) < gw && Math.abs(o.y - p.y) < gh);
-      if (room) named.push(p);
-      out.push({ id: b.group.id, kind: "group", x: p.x, y: p.y, stem: 0, visible: p.ok && this.dig > 0.92 && room });
+      const top = this.project(b.x, b.y + b.size * 0.6, b.z).y;
+      return { b, p, box: { x: p.x, w: (p.y - top) * 0.9, top, bottom: p.y } };
     });
+    const taken = bulbs.map((v) => v.box);
+    for (const { b, p, box } of [...bulbs].sort((u, v) => u.p.y - v.p.y || u.p.x - v.p.x)) {
+      const i = l.bulbs.indexOf(b);
+      const { w, h } = this.sizes.get(b.group.id) ?? { w: 150, h: 80 };
+      let top = p.y + 6;
+      if (only < 0) for (let k = 0; k < 40; k++) {
+        const hit = taken.find((o) => o !== box && Math.abs(o.x - p.x) < (o.w + w) / 2 + 6 && top < o.bottom + 4 && top + h > o.top);
+        if (!hit) break;
+        top = hit.bottom + 5;
+      }
+      taken.push({ x: p.x, w, top, bottom: top + h });
+      // Eased, so that a name slides to its place while the camera moves.
+      const goal = top - p.y - 6;
+      const was = this.sink.get(b.group.id) ?? goal;
+      const stem = was + (goal - was) * 0.15;
+      this.sink.set(b.group.id, stem);
+      out.push({ id: b.group.id, kind: "group", x: p.x, y: p.y, stem, visible: p.ok && this.dig > 0.92 && (only < 0 || only === i) });
+    }
     return out;
   }
 

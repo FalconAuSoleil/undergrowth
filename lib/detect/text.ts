@@ -1,10 +1,15 @@
 /** Text comparison. Everything here is deterministic: no model decides that two posts are the same. */
 
+/** Letters that look the same in two alphabets: "pоlice" with a Cyrillic "о" is a different word for a search engine. */
+const TWINS: Record<string, string> = { а: "a", е: "e", о: "o", р: "p", с: "c", х: "x", у: "y", і: "i", ј: "j", ѕ: "s", ο: "o", α: "a", ι: "i", ν: "v", ρ: "p" };
+const MIXED = /(?=\p{L}*\p{Script=Latin})(?=\p{L}*[\p{Script=Cyrillic}\p{Script=Greek}])\p{L}{3,}/gu;
+const unmask = (text: string) => text.replace(MIXED, (w) => [...w].map((c) => TWINS[c] ?? c).join(""));
+/** True when a word mixes two alphabets. Nobody types that by accident. Bold or fancy letters do not count: many people like them. */
+export const disguised = (text: string): boolean => (text.toLowerCase().match(MIXED) ?? []).some((w) => [...w].some((c) => TWINS[c]));
+
 /** NFKC folds "𝗠𝗮𝗻𝗶𝗳" into "manif": styled letters are a common way to dodge keyword search. */
 export function words(text: string): string[] {
-  return text
-    .normalize("NFKC")
-    .toLowerCase()
+  return unmask(text.normalize("NFKC").toLowerCase())
     .replace(/https?:\/\/\S+|\b[\w-]+\.(com|fr|org|net|ru|info)\/\S*/g, " ")
     .replace(/[@#][\p{L}\p{N}_.…-]+/gu, " ")
     .normalize("NFD")

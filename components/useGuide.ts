@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { percent, split, together, weigh } from "@/lib/detect/impact";
+import { percent, split, weigh } from "@/lib/detect/impact";
 import { matcher } from "@/lib/detect/text";
 import type { Field, Platform, Post } from "@/lib/types";
 import { NAME, total } from "@/lib/words";
@@ -20,6 +20,7 @@ interface Call { id: string; name: string; args: { group_id?: string; network?: 
 export const dossier = (f: Field): string =>
   JSON.stringify({
     topic: f.plan.topic,
+    what_happened: f.about,
     background: f.plan.context,
     days: [f.plan.from, f.plan.to].map((t) => new Date(t).toISOString().slice(0, 10)),
     result: f.verdict,
@@ -32,7 +33,7 @@ export const dossier = (f: Field): string =>
     }),
     all_views: weigh(f.posts).views,
     views_from_groups: weigh(split(f).groups).views,
-    groups: f.groups.map((g) => ({ id: g.id, name: g.name, posts: g.postIds.length, accounts: g.accounts, networks: g.networks.map((v) => NAME[v]), words_are: g.how, what_it_says: g.does, seem_to_work_together: together(g), posts_in_busiest_hour: g.signs.hour, accounts_that_share_another_text: g.signs.again, accounts_that_posted_it_several_times: g.signs.repeat, themes: f.themes.filter((t) => g.postIds.some((id) => t.postIds.includes(id))).map((t) => t.title), hours_between_first_and_last: Math.round(g.spread / 360) / 10, views: g.views, ordinary_reason: g.why })),
+    groups: f.groups.map((g) => ({ id: g.id, name: g.name, posts: g.postIds.length, accounts: g.accounts, networks: g.networks.map((v) => NAME[v]), words_are: g.how, what_it_says: g.does, level: g.level, posts_in_busiest_hour: g.signs.hour, accounts_that_also_share_another_text_together: g.signs.again, accounts_that_posted_it_several_times: g.signs.repeat, accounts_less_than_two_months_old: g.signs.fresh, posts_with_disguised_letters: g.signs.hidden, share_of_the_theme_that_came_later: g.signs.after === null ? null : percent(g.signs.after, 1), how_the_text_moves_people: g.tactics, themes: f.themes.filter((t) => g.postIds.some((id) => t.postIds.includes(id))).map((t) => t.title), hours_between_first_and_last: Math.round(g.spread / 360) / 10, views: g.views, ordinary_reason: g.why })),
     most_seen: [...f.posts].filter((p) => p.views !== null).sort((a, b) => b.views! - a.views!).slice(0, 5).map(brief),
     set_aside_because_off_topic: f.dropped,
   });
