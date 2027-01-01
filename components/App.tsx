@@ -175,7 +175,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
   // The evidence card takes the right side: the world steps aside.
   useEffect(() => {
     if (scene === "home" || scene === "growing") return;
-    if (window.innerWidth < 820) { world.current?.setOffset(0, group ? -0.24 : scene === "under" ? -0.2 : -0.215); return; }
+    if (window.innerWidth < 820) { world.current?.setOffset(0, group ? -0.24 : scene === "under" ? -0.2 : -0.185); return; }
     world.current?.setOffset(group ? -0.07 : scene === "under" ? 0.145 : 0.175, group ? -0.13 : scene === "under" ? -0.05 : -0.055);
   }, [group, scene]);
 
