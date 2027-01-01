@@ -36,18 +36,20 @@ export function Evidence({ root, actor, field, onClose }: { root: Root; actor: A
       <h4>How far did it go?</h4>
       <dl className="reach">
         {views !== null && <><dt>{n(views)}</dt><dd>views on Telegram, for {viewed} {viewed === 1 ? "post" : "posts"}</dd></>}
-        <dt>{n(linkedBy)}</dt><dd>of the {n(field.reach.people)} personal posts we read link to this publisher</dd>
+        <dt>{n(linkedBy)}</dt><dd>of {n(field.reach.people)} personal posts on Bluesky and Mastodon link to it</dd>
       </dl>
-      <p className="soft">{views === null && "This publisher shows no view count. "}We read personal posts on Bluesky and Mastodon, not on X or TikTok.</p>
 
       <h4>This can be normal</h4>
-      <p className="tight">{normally(root, field)} It does not tell us who started the story, or what people really think.</p>
+      <p className="tight">{normally(root, field)} It does not tell us who started the story.</p>
 
-      <h4>Who publishes it?</h4>
+      <details>
+      <summary>Who publishes it?</summary>
       <p className="tight">{actor.note}</p>
       {actor.references.length > 0 && <ul>{actor.references.map((r) => <li key={r.url}><a className="link" href={r.url} target="_blank" rel="noreferrer">{r.title}</a><br /><span className="soft">{r.publisher}</span></li>)}</ul>}
+      {views === null && <p className="soft">This publisher shows no view count.</p>}
       <p className="soft">Published on: {root.outlets.slice(0, 12).join(", ")}{root.outlets.length > 12 ? ` and ${root.outlets.length - 12} more` : ""}.</p>
       {root.copies.length > 0 && <p className="soft">Reposted from: {root.copies.slice(0, 8).join(", ")}{root.copies.length > 8 ? ` and ${root.copies.length - 8} more` : ""}. These channels are not part of the group.</p>}
+      </details>
     </aside>
   );
 }

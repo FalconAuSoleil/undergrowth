@@ -26,3 +26,9 @@ it("the shader ground uses the same numbers as the code", () => {
   for (const v of [".34", "1.3", ".29", ".71", ".52", ".55"]) expect(HEIGHT_GLSL).toContain(v);
   expect(Number.isFinite(height(3, 4))).toBe(true);
 });
+it("names each story at one of its own plants", () => {
+  for (const [i, s] of l.stories.entries()) {
+    const near = [...l.wild, ...l.press, ...l.tiles].reduce((a, b) => (Math.hypot(b.x - s.x, b.z - s.z) < Math.hypot(a.x - s.x, a.z - s.z) ? b : a));
+    expect(near.story, s.title).toBe(i);
+  }
+});

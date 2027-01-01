@@ -6,7 +6,6 @@ import type { Pin, World } from "@/world/world";
 import { lines, useGuide } from "./useGuide";
 import { Evidence } from "./Evidence";
 import { How } from "./How";
-import { Strip } from "./Strip";
 import { Daisy, Grass, Tulip } from "./icons";
 import type { CaseCard } from "./types";
 
@@ -30,6 +29,8 @@ export function App({ cases }: { cases: CaseCard[] }) {
   const [trouble, setTrouble] = useState<string | null>(null);
   const [tip, setTip] = useState<{ post: Post; wired: boolean; x: number; y: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [story, setStory] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   const shown = useRef<Field | null>(null);
   const sorted = useMemo(() => (field ? [...field.posts].sort((a, b) => a.t - b.t) : []), [field]);
@@ -124,20 +125,21 @@ export function App({ cases }: { cases: CaseCard[] }) {
     }
   };
 
-  const surface = useCallback(() => { setRoot(null); setScene("field"); world.current?.overview(); }, []);
-  const under = useCallback(() => { setRoot(null); setTip(null); setScene("under"); world.current?.underground(); }, []);
+  const surface = useCallback(() => { setRoot(null); setStory(null); setScene("field"); world.current?.overview(); }, []);
+  const under = useCallback(() => { setRoot(null); setStory(null); setTip(null); setScene("under"); world.current?.underground(); }, []);
   const showRoot = useCallback((id: string, below = true) => {
     setTip(null);
+    setStory(null);
     setRoot(id);
     setScene(below ? "under" : "field");
     world.current?.focusRoot(id, below);
   }, []);
-  const home = () => { setScene("home"); setField(null); setRoot(null); setTip(null); guide.reset(); world.current?.setNow(1); world.current?.hero(); world.current?.setOffset(window.innerWidth < 820 ? 0 : 0.1, window.innerWidth < 820 ? 0.16 : 0.2); };
+  const home = () => { setScene("home"); setField(null); setRoot(null); setStory(null); setAsking(false); setTip(null); guide.reset(); world.current?.setNow(1); world.current?.hero(); world.current?.setOffset(window.innerWidth < 820 ? 0 : 0.1, window.innerWidth < 820 ? 0.16 : 0.2); };
 
   const guide = useGuide(field, {
     surface, under, showRoot,
-    showStory: (id) => { setRoot(null); setScene("field"); world.current?.focusStory(id); },
-    showPost: (id) => { setRoot(null); setScene("field"); world.current?.focusPost(id); },
+    showStory: (id) => { setRoot(null); setStory(id); setScene("field"); world.current?.focusStory(id); },
+    showPost: (id) => { setRoot(null); setStory(null); setScene("field"); world.current?.focusPost(id); },
     replay: () => { surface(); world.current?.grow(7); },
   });
 
@@ -192,22 +194,14 @@ export function App({ cases }: { cases: CaseCard[] }) {
       />
 
       <div ref={pinBox}>
-        {field && scene !== "home" && scene !== "growing" && field.stories.map((s) => (
-          <div key={s.id} className="pin story off" data-pin={s.id}>
-            <button onClick={() => { setRoot(null); setScene("field"); world.current?.focusStory(s.id); }}>{s.title}<small>{many(s.postIds.length)}</small></button>
-          </div>
-        ))}
-        {field && scene === "under" && field.roots.map((r) => (
-          <div key={r.id} className="pin box off" data-pin={r.id}>
-            <button onClick={() => showRoot(r.id)}>{boxName(r)}<small>{many(r.postIds.length)}</small></button>
-          </div>
+        {field && scene === "field" && field.stories.filter((s) => s.id === story).map((s) => (
+          <div key={s.id} className="pin story off" data-pin={s.id}><div>{s.title}<small>{many(s.postIds.length)}</small></div></div>
         ))}
         {field && scene === "under" && field.actors.map((a) => (
           <div key={a.id} className="pin actor off" data-pin={a.id}>
             <button onClick={() => { const r = [...field.roots].filter((x) => x.actorId === a.id).sort((x, y) => y.postIds.length - x.postIds.length)[0]; if (r) showRoot(r.id); }}>
               {a.name}
               <small>{many(field.roots.filter((r) => r.actorId === a.id).reduce((v, r) => v + r.postIds.length, 0))}</small>
-              <small>{seen(field.roots.filter((r) => r.actorId === a.id))}</small>
             </button>
           </div>
         ))}
@@ -224,7 +218,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
       {scene === "home" && (
         <section className="panel home rise">
           <h1>Who is really talking about this?</h1>
-          <p className="lede">Type a news story. We find public posts about it and show each one as a plant. Some grow alone, like wild grass. Some grow in rows, like tulips.</p>
+          <p className="lede">Type a news story. Each public post we find becomes a plant.</p>
           <form className="ask" onSubmit={(e) => { e.preventDefault(); void growLive(topic); }}>
             <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="A protest, a rumour, a YouTube link…" aria-label="News story to search" maxLength={300} disabled={busy} />
             <button className="btn" disabled={busy || !topic.trim()}>{busy ? "Searching…" : "Search"}</button>
@@ -252,9 +246,9 @@ export function App({ cases }: { cases: CaseCard[] }) {
               <h2>{field.verdict.headline}</h2>
               <p className="lede">{field.verdict.sentence}</p>
               <ul className="tally">
-                <li><Grass /><span><b>{n(field.verdict.separate)}</b> separate posts</span></li>
-                <li><Tulip /><span><b>{n(field.verdict.connected)}</b> connected {field.verdict.connected === 1 ? "post" : "posts"}</span></li>
-                <li><Daisy /><span><b>{n(field.verdict.press)}</b> news articles</span></li>
+                <li><Grass /><span><b>{n(field.verdict.separate)}</b> separate</span></li>
+                <li><Tulip /><span><b>{n(field.verdict.connected)}</b> connected</span></li>
+                <li><Daisy /><span><b>{n(field.verdict.press)}</b> news</span></li>
               </ul>
               {field.cleared.length > 0 && <p className="note">Gemini found a normal reason for {n(field.cleared.reduce((a, c) => a + c.postIds.length, 0))} more: {field.cleared[0].explanation}</p>}
             </>
@@ -263,7 +257,6 @@ export function App({ cases }: { cases: CaseCard[] }) {
             <button className={`btn ${field.roots.length ? "wire" : ""}`} onClick={under}>Look underground</button>
             {guide.question && <button className="link" onClick={() => { guide.reset(); surface(); }}>Back to the result</button>}
           </div>
-          {!guide.question && <Strip field={field} posts={sorted} onScrub={(v) => world.current?.setNow(v)} />}
         </section>
       )}
 
@@ -272,7 +265,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
           {guide.question ? <Answer guide={guide} /> : root ? null : (
             <>
               <h2>{field.roots.length ? "Connected posts share a root" : "Nothing is connected here"}</h2>
-              <p className="lede">{field.roots.length ? "White roots are separate posts. Coloured roots are posts with the same text or the same publisher. Click a bulb to see why." : "Every post we found has its own root."}</p>
+              <p className="lede">{field.roots.length ? "White roots are separate posts. Click a coloured bulb to see why posts are connected." : "Every post we found has its own root."}</p>
             </>
           )}
           <div className="row">
@@ -286,32 +279,25 @@ export function App({ cases }: { cases: CaseCard[] }) {
 
       {field && (scene === "field" || scene === "under") && (
         <div className="foot">
-          {!guide.question && !active && (
-            <div className="hints">{["Which posts are connected?", "Show me a separate post", "Could you be wrong?"].map((q) => <button key={q} className="link" onClick={() => void guide.ask(q)}>{q}</button>)}</div>
+          {(asking || guide.question) ? (<>
+          {!guide.question && (
+            <div className="hints">{["Which posts are connected?", "Could you be wrong?"].map((q) => <button key={q} onClick={() => void guide.ask(q)}>{q}</button>)}</div>
           )}
           <form className="ask" onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget; const q = new FormData(f).get("q") as string; if (q.trim()) { f.reset(); void guide.ask(q.trim()); } }}>
-            <input name="q" placeholder="Ask a question about this story" aria-label="Ask a question about this story" maxLength={300} autoComplete="off" />
+            <input name="q" autoFocus placeholder="Ask about this story" aria-label="Ask a question about this story" maxLength={300} autoComplete="off" />
             <button className="btn" disabled={guide.busy}>{guide.busy ? "…" : "Ask"}</button>
           </form>
+          </>) : <button className="btn" onClick={() => setAsking(true)}>Ask a question</button>}
         </div>
       )}
 
-      {tip && <Tip {...tip} />}
+      {tip && <Tip {...tip} story={field?.stories.find((s) => s.postIds.includes(tip.post.id))?.title} />}
       <How ref={how} field={field} />
     </main>
   );
 }
 
-const boxName = (r: Field["roots"][number]) =>
-  r.kind === "sync" ? "Same text" : r.kind === "relay" ? "Reposts from Telegram" : "Same publisher";
-
 const many = (v: number) => `${n(v)} ${v === 1 ? "post" : "posts"}`;
-
-/** What the platforms show in public, and nothing else. */
-const seen = (roots: Field["roots"]) => {
-  const views = roots.map((r) => r.reach.views).filter((v): v is number => v !== null);
-  return views.length ? `seen ${n(views.reduce((a, b) => a + b, 0))} times` : "no public view count";
-};
 
 function Answer({ guide }: { guide: ReturnType<typeof useGuide> }) {
   return (
@@ -322,13 +308,14 @@ function Answer({ guide }: { guide: ReturnType<typeof useGuide> }) {
   );
 }
 
-function Tip({ post, wired, x, y }: { post: Post; wired: boolean; x: number; y: number }) {
+function Tip({ post, wired, x, y, story }: { post: Post; wired: boolean; x: number; y: number; story?: string }) {
   const left = Math.min(x + 18, (typeof window === "undefined" ? 1200 : window.innerWidth) - 350);
   const above = y > (typeof window === "undefined" ? 800 : window.innerHeight) * 0.6;
   return (
     <div className="tip" style={{ transform: `translate(${left}px, ${y + (above ? -18 : 18)}px) translateY(${above ? "-100%" : "0"})` }}>
-      <header><span>{post.author}</span><time>{when(post.t)}</time></header>
+      {story && <b>{story}</b>}
       <p>{post.text}</p>
+      <small>{post.author}, {when(post.t)}</small>
       {wired && <footer>Connected post. Click to see why.</footer>}
     </div>
   );

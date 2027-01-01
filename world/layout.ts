@@ -242,11 +242,23 @@ export function layout(field: Field): Layout {
   const boxU = line(wish, Math.min(2.5, 14 / Math.max(1, field.roots.length - 1)));
   const boxes = field.roots.map((root, i): Box => ({ root, actor: actorIds.indexOf(root.actorId), rug: rugs[i], ...put(boxU[i], along(rugs[i]) * 0.3), y: -2.5 }));
 
+  // A story is named at a plant of its own, well inside its plot: an average point can land in the neighbour's.
+  const plants = [...wild, ...pressSpots, ...tiles];
   const stories = field.stories.map((s, i) => {
     const mine = [...wild, ...pressSpots].filter((w) => w.story === i);
-    const ax = mine.reduce((v, w) => v + w.x, 0) / (mine.length || 1);
-    const az = mine.reduce((v, w) => v + w.z, 0) / (mine.length || 1);
-    return { id: s.id, title: s.title, count: s.postIds.length, x: ax, z: az, y: height(ax, az) + 1.1 };
+    const others = plants.filter((w) => w.story !== i || w.root >= 0);
+    const cx = mine.reduce((v, w) => v + w.x, 0) / (mine.length || 1);
+    const cz = mine.reduce((v, w) => v + w.z, 0) / (mine.length || 1);
+    const step = Math.max(1, Math.floor(mine.length / 150));
+    let best = { x: cx, z: cz };
+    let top = -Infinity;
+    for (let k = 0; k < mine.length; k += step) {
+      const { x, z } = mine[k];
+      const room = others.reduce((m, o) => Math.min(m, Math.hypot(o.x - x, o.z - z)), 1.5);
+      const score = room - 0.06 * Math.hypot(x - cx, z - cz);
+      if (score > top) { top = score; best = { x, z }; }
+    }
+    return { id: s.id, title: s.title, count: s.postIds.length, ...best, y: height(best.x, best.z) };
   });
   return { wild, press: pressSpots, tiles, tile, spacing, boxes, actors, stories, front, map: { size, data } };
 }

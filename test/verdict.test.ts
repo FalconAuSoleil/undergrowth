@@ -15,7 +15,7 @@ it("a publisher that also covers the story does not change the result", () => {
 it("when a visible part is connected, we say so, and we say what it does not mean", () => {
   const v = verdict([...mk(400, {}), ...mk(60, pravda)]);
   expect(v.kind).toBe("mixed");
-  expect(v.sentence).toContain("does not make them fake");
+  expect(v.sentence).toContain("does not mean fake");
   expect(`${v.headline} ${v.sentence}`).not.toMatch(/pravda|russia/i);
 });
 it("mostly connected", () => expect(verdict([...mk(40, {}), ...mk(60, pravda)]).kind).toBe("connected"));

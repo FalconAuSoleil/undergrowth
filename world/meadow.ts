@@ -80,7 +80,9 @@ export function wildGrass(l: Layout, uniforms: Uniforms, budget: number): THREE.
         vec2 lean = face.yx*vec2(-1,1)*iPlace.w*.5 + w*(.5+.5*iMeta.z) + normalize(p+1e-4)*rim*.95;
         float bend = t*t;
         vec3 pos = vec3(p.x, ground(p), p.y);
-        pos.xz += face*position.x*iShape.y*(1.-t*.45)*(1.+hot*.5)*step(.002,h);
+        /* Never thinner than a pixel, or blades break into dots against the sky. */
+        float wide = max(iShape.y*(1.-t*.45)*(1.+hot*.5), .8*uPixel*distance(cameraPosition, pos));
+        pos.xz += face*position.x*wide*step(.002,h);
         pos.xz += lean*bend*h;
         pos.y += h*t*(1.-.34*min(dot(lean,lean),2.2)*t);
         vT = t; vHot = hot; vSide = position.x; vW = pos;

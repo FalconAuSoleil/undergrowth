@@ -7,21 +7,24 @@ uniform float uDig;
 uniform vec3 uSun;
 uniform float uHover;
 uniform float uFocus;
+uniform float uPixel;
 uniform sampler2D uMap;
 ${HEIGHT_GLSL}
-float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+/* Whole-number hash: float hashes round differently from one graphics card to the next, and clouds turn into tiles. */
+float cell(ivec2 p){
+  uvec2 q = uvec2(p);
+  q = 1103515245u*((q>>1u)^q.yx);
+  return float((1103515245u*(q.x^(q.y>>3u)))>>8u)/16777216.;
+}
+float hash(vec2 p){ return cell(ivec2(floor(p*61.))); }
 float noise(vec2 p){
-  vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
-  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+  vec2 f = fract(p); f = f*f*(3.-2.*f); ivec2 i = ivec2(floor(p));
+  return mix(mix(cell(i), cell(i+ivec2(1,0)), f.x), mix(cell(i+ivec2(0,1)), cell(i+ivec2(1,1)), f.x), f.y);
 }
 float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<4;i++){ v+=a*noise(p); p=p*2.03+17.1; a*=.5; } return v; }
 float noise3(vec3 p){
-  vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
-  float n = i.z*57.;
-  float a = mix(mix(hash(i.xy+n), hash(i.xy+n+vec2(1,0)), f.x), mix(hash(i.xy+n+vec2(0,1)), hash(i.xy+n+vec2(1,1)), f.x), f.y);
-  n += 57.;
-  float b = mix(mix(hash(i.xy+n), hash(i.xy+n+vec2(1,0)), f.x), mix(hash(i.xy+n+vec2(0,1)), hash(i.xy+n+vec2(1,1)), f.x), f.y);
-  return mix(a, b, f.z);
+  float z = floor(p.z), f = p.z-z; f = f*f*(3.-2.*f);
+  return mix(noise(p.xy+z*vec2(57.,113.)), noise(p.xy+(z+1.)*vec2(57.,113.)), f);
 }
 /* r = footpath, g = flower bed. */
 vec4 mapAt(vec2 p){ return texture2D(uMap, p/${MAP_SPAN.toFixed(3)}+.5); }
