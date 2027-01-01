@@ -22,3 +22,11 @@ export const Logo = ({ platform }: { platform: Platform }) => {
   const logo = LOGOS[platform];
   return logo ? <svg viewBox="0 0 24 24" aria-hidden style={{ color: logo.color }}><path d={logo.d} fill="currentColor" /></svg> : null;
 };
+
+/** Small drawings for the page "How it works". One line, one idea. */
+const I = ({ children }: { children: React.ReactNode }) => <svg viewBox="0 0 28 28" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{children}</svg>;
+export const SameText = () => <I><path d="M4 8h12M4 13h8M12 17h12M12 22h8" /><path d="M20 8h4v4M8 20H4v-3" opacity=".45" /></I>;
+export const SameSpeech = () => <I><path d="M4 12v4M8 8v12M12 11v6" /><path d="M16 12v4M20 8v12M24 11v6" opacity=".45" /></I>;
+export const SameVideo = () => <I><rect x="3" y="4" width="16" height="13" rx="3" /><path d="M9.500 8v5l4-2.500z" /><path d="M23 10v9a4 4 0 0 1-4 4H9" opacity=".45" /></I>;
+export const SameTags = () => <I><path d="M9 5 7 23M17 5l-2 18M4 11h17M3 17h17" /></I>;
+export const OtherWords = () => <I><path d="M4 7h10M9 4v3M12 7c-1 5-4 8-8 9M6 10c1 3 4 5 7 6" /><path d="m14 24 5-12 5 12M16 20h6" opacity=".6" /></I>;

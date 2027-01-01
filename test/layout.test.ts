@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
-import { height, HEIGHT_GLSL, layout, R, reachOf } from "../world/layout";
+import { height, HEIGHT_GLSL, layout, R, reachOf, signed } from "../world/layout";
 import type { Field } from "../lib/types";
 import { sample } from "./field";
 
@@ -28,6 +28,24 @@ describe.each([sample(), ...prepared].map((f) => [f.slug, f] as const))("island 
   it("keeps bulbs apart as seen from the front", () => {
     const u = l.bulbs.map((b) => ({ u: b.x * Math.cos(l.front) - b.z * Math.sin(l.front), y: b.y, r: b.size / 2 }));
     u.forEach((a, i) => u.slice(0, i).forEach((b) => expect(Math.hypot(a.u - b.u, a.y - b.y)).toBeGreaterThan(a.r + b.r)));
+  });
+});
+
+describe("an island with many groups", () => {
+  const base = sample();
+  const crowd = (n: number) => ({ ...base, groups: Array.from({ length: n }, (_, i) => ({ ...base.groups[0], id: `g${i}`, views: i, postIds: base.posts.slice(i * 3, i * 3 + 3).map((p) => p.id), level: i % 7 === 1 ? "warning" as const : i % 7 === 2 ? "organised" as const : "shared" as const })) });
+  it.each([2, 5, 9, 14, 24, 40])("keeps %i bulbs apart, and hangs the serious ones deeper", (n) => {
+    const l = layout(crowd(n));
+    const u = l.bulbs.map((b) => ({ u: b.x * Math.cos(l.front) - b.z * Math.sin(l.front), y: b.y, r: b.size / 2, level: b.group.level }));
+    u.forEach((a, i) => { expect(a.r).toBeGreaterThanOrEqual(0.15); expect(Math.hypot(a.u, a.y)).toBeLessThan(R * 0.85); u.slice(0, i).forEach((b) => expect(Math.hypot(a.u - b.u, a.y - b.y), `${a.y} ${b.y}`).toBeGreaterThan(a.r + b.r)); });
+    const y = (level: string) => u.filter((b) => b.level === level).map((b) => b.y);
+    if (y("organised").length) { expect(Math.min(...y("shared"))).toBeGreaterThan(Math.max(...y("organised"))); expect(Math.min(...y("organised"))).toBeGreaterThan(Math.max(...y("warning"))); }
+  });
+  it("writes at most eleven names, the serious ones first", () => {
+    const few = crowd(5).groups, many = crowd(40).groups;
+    expect(signed(few).size).toBe(5);
+    expect([...signed(many)].every((id) => many.find((g) => g.id === id)!.level !== "shared")).toBe(true);
+    expect(signed(many).size).toBe(6);
   });
 });
 

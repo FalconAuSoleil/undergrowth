@@ -4,7 +4,7 @@ import { day, num, type Search, tidy, toFound } from "./search";
 
 interface Item {
   id?: string; text?: string; textLanguage?: string; createTimeISO?: string; webVideoUrl?: string; playCount?: number; diggCount?: number;
-  isAd?: boolean; isSlideshow?: boolean; mediaUrls?: string[]; videoMeta?: { duration?: number };
+  isAd?: boolean; isSlideshow?: boolean; mediaUrls?: string[]; videoMeta?: { duration?: number }; musicMeta?: { musicId?: string };
   authorMeta?: { name?: string; nickName?: string; fans?: number; privateAccount?: boolean };
 }
 
@@ -23,7 +23,7 @@ export const readTiktok = (items: Item[]): Found[] =>
     return [toFound("tiktok", {
       id: v.id, handle, name: v.authorMeta?.nickName || handle, followers: num(v.authorMeta?.fans), url: v.webVideoUrl ?? null, t,
       text: v.text ?? "", lang: v.textLanguage === "un" ? null : v.textLanguage, views: num(v.playCount), likes: num(v.diggCount),
-      seconds: num(v.videoMeta?.duration), video: file ? { file } : null,
+      seconds: num(v.videoMeta?.duration), video: file ? { file } : null, sound: v.musicMeta?.musicId ? `tiktok:${v.musicMeta.musicId}` : null,
     })];
   });
 
@@ -37,7 +37,7 @@ export async function tiktok(s: Search): Promise<Found[]> {
     oldestPostDateUnified: day(s.plan.from),
     newestPostDate: day(s.plan.to),
     // Gemini needs the video itself to hear what people say.
-    shouldDownloadVideos: true,
+    shouldDownloadVideos: !s.light,
   }, { usd: +(s.max * 0.0085).toFixed(2), seconds: s.seconds });
   return tidy(readTiktok(items), s);
 }

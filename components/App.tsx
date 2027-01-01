@@ -3,13 +3,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Field, GrowEvent, Platform, Post } from "@/lib/types";
 import { percent, split, weigh } from "@/lib/detect/impact";
-import { tell } from "@/lib/detect/verdict";
+import { measure } from "@/lib/detect/verdict";
 import { lines } from "@/lib/lines";
 import { NAME, tiny } from "@/lib/words";
 import type { Pin, World } from "@/world/world";
+import { signed } from "@/world/layout";
 import { GroupCard } from "./GroupCard";
+import { GroupList } from "./GroupList";
 import { How } from "./How";
-import { Daisy, Logo, Sunflower, Tulip } from "./icons";
+import { Logo } from "./icons";
+import { Share } from "./Share";
 import type { CaseCard } from "./types";
 
 type Scene = "home" | "growing" | "field" | "under";
@@ -17,7 +20,7 @@ type Scene = "home" | "growing" | "field" | "under";
 const n = (v: number) => v.toLocaleString("en-US");
 const size = (w: { posts: number; views: number | null; likes: number | null }) => (w.views ? `${tiny(w.views)} views` : w.likes ? `${tiny(w.likes)} likes` : `${n(w.posts)} ${w.posts === 1 ? "post" : "posts"}`);
 /** The island before the first search: grass and sky. */
-const EMPTY: Field = { slug: "empty", plan: { topic: "", title: "", context: "", languages: [], queries: [], hashtags: [], from: 0, to: 0 }, about: "", collectedAt: 0, posts: [], themes: [], groups: [], networks: [], dropped: 0, verdict: { kind: "thin", sentence: "", own: 0, same: 0, press: 0 } };
+const EMPTY: Field = { slug: "empty", plan: { topic: "", title: "", context: "", languages: [], queries: [], hashtags: [], from: 0, to: 0 }, about: "", collectedAt: 0, posts: [], themes: [], groups: [], networks: [], dropped: 0, work: { pairs: 0, checks: 0, unsure: 0, searches: 0 }, verdict: { kind: "thin", sentence: "", own: 0, same: 0, press: 0 } };
 const when = (t: number) => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 
 export function App({ cases }: { cases: CaseCard[] }) {
@@ -37,6 +40,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
   const [busy, setBusy] = useState(false);
   const [network, setNetwork] = useState<Platform | null>(null);
   const [log, setLog] = useState<string[]>([]);
+  const [peeked, setPeeked] = useState<string | null>(null);
   const shown = useRef<Field | null>(null);
   const sorted = useMemo(() => (field ? [...field.posts].sort((a, b) => a.t - b.t) : []), [field]);
   const sortedRef = useRef<Post[]>([]);
@@ -135,12 +139,15 @@ export function App({ cases }: { cases: CaseCard[] }) {
     }
   };
 
+  /** The pointer is on a bulb, or on its name in the list. */
+  const peek = useCallback((id: string | null) => { setPeeked(id); world.current?.peek(id); }, []);
   const only = useCallback((v: Platform | null) => { setNetwork(v); setTip(null); world.current?.show(v); }, []);
-  const surface = useCallback(() => { setGroup(null); setScene("field"); world.current?.overview(); }, []);
-  const under = useCallback(() => { only(null); setGroup(null); setScene("under"); world.current?.underground(); }, [only]);
+  const surface = useCallback(() => { setGroup(null); setPeeked(null); setScene("field"); world.current?.overview(); }, []);
+  const under = useCallback(() => { only(null); setGroup(null); setPeeked(null); setScene("under"); world.current?.underground(); }, [only]);
   const showGroup = useCallback((id: string) => {
     only(null);
     setGroup(id);
+    setPeeked(null);
     setScene("under");
     world.current?.focusGroup(id);
   }, [only]);
@@ -156,12 +163,6 @@ export function App({ cases }: { cases: CaseCard[] }) {
       const all = weigh([...own, ...groups].filter((p) => mine.has(p.id)));
       return { id, title, all, share: !held.posts ? null : held.views && all.views ? percent(held.views, all.views) : percent(held.posts, all.posts) };
     });
-  }, [field, network]);
-  /** The flowers on screen. */
-  const tally = useMemo(() => {
-    if (!field) return { ...weigh([]), own: 0, same: 0, press: 0 };
-    const { own, groups } = split(field, network);
-    return { ...weigh([...own, ...groups]), own: own.length, same: groups.length, press: network ? 0 : field.verdict.press };
   }, [field, network]);
 
   // The evidence card takes the right side: the world steps aside.
@@ -187,6 +188,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
     if (scene === "home" || scene === "growing" || e.pointerType === "touch") return;
     const hit = w.pick(e.clientX, e.clientY);
     w.hover(hit?.spot ?? null);
+    if (scene === "under" && !group && (hit?.group ?? null) !== peeked) peek(hit?.group ?? null);
     canvas.current!.classList.toggle("hit", !!hit);
     setTip(hit?.spot ? { post: hit.spot.post, same: !!hit.group, x: e.clientX, y: e.clientY } : null);
   };
@@ -204,6 +206,9 @@ export function App({ cases }: { cases: CaseCard[] }) {
 
   const active = field?.groups.find((g) => g.id === group);
   const groups = field?.groups.length ?? 0;
+  const warned = field ? measure(field).warned : 0;
+  const crowd = field ? signed(field.groups).size < groups : false;
+  const graded = new Set(field?.groups.map((g) => g.level)).size > 1;
 
   return (
     <main className={`stage ${scene === "under" ? "under" : ""}`}>
@@ -222,7 +227,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
           <div key={id} className="pin plot off" data-pin={id}><div>{title}<small><span>{size(all)}</span>{share && scene === "field" && <em>{share.replace("less than ", "<")} from groups</em>}</small></div></div>
         ))}
         {field && scene === "under" && field.groups.map((g) => (
-          <div key={g.id} className="pin group off" data-pin={g.id}><button onClick={() => showGroup(g.id)}>{g.name}<small>{g.views ? `${tiny(g.views)} views` : `${n(g.postIds.length)} posts`}{g.level !== "shared" && <em className={g.level}>{g.level === "warning" ? "warning signs" : "looks organised"}</em>}</small></button></div>
+          <div key={g.id} className="pin group off" data-pin={g.id}><button onClick={() => showGroup(g.id)}>{g.name}<small>{!crowd && (g.views ? `${tiny(g.views)} views` : `${n(g.postIds.length)} posts`)}{g.level !== "shared" && <em className={g.level}>{g.level === "warning" ? "warning signs" : "looks organised"}</em>}</small></button></div>
         ))}
       </div>
 
@@ -262,17 +267,13 @@ export function App({ cases }: { cases: CaseCard[] }) {
         <section className="panel rise">
           <h2>{field.plan.title}</h2>
           <p className="lede">{field.about}</p>
-          <p className="found">{network && `On ${NAME[network]}: `}{tell(field, network).map((t, i) => <span key={t} className={i === 2 ? "look" : undefined}>{t} </span>)}</p>
-          <ul className="tally">
-            <li><Sunflower /><span><b>{n(tally.own)}</b> on their own</span></li>
-            <li><Tulip /><span><b>{n(tally.same)}</b> from groups</span></li>
-            <li><Daisy /><span><b>{n(tally.press)}</b> news</span></li>
-          </ul>
+          <Share field={field} network={network} />
           <div className="nets" role="group" aria-label="Show one network">
             {field.networks.filter((v) => v.posts && v.platform !== "press").map((v) => <button key={v.platform} title={NAME[v.platform]} aria-label={NAME[v.platform]} aria-pressed={network === v.platform} onClick={() => only(network === v.platform ? null : v.platform)}><Logo platform={v.platform} /></button>)}
           </div>
           <div className="row">
             <button className={`btn ${groups ? "wire" : ""}`} onClick={under}>{groups ? `See the ${groups === 1 ? "group" : `${groups} groups`}` : "Look underground"}</button>
+            {warned > 0 && <span className="look">{warned} with warning signs</span>}
           </div>
         </section>
       )}
@@ -282,7 +283,8 @@ export function App({ cases }: { cases: CaseCard[] }) {
           {!group && (
             <>
               <h2>{groups ? `${groups} ${groups === 1 ? "group" : "groups"} of accounts` : "No group here"}</h2>
-              <p className="lede">{groups ? "Each group copies one text. Click a name to see what it did." : "Every post we found has its own words."}</p>
+              <p className="lede">{groups ? graded ? "The deeper a group is, the less ordinary it looks." : "Each group shares one text or one video. Click a name to see what it did." : "Every post we found has its own words."}</p>
+              {crowd && <GroupList groups={field.groups} peeked={peeked} onPeek={peek} onOpen={showGroup} />}
             </>
           )}
           <div className="row">

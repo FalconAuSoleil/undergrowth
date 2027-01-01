@@ -37,9 +37,9 @@ const index = existsSync(indexFile) ? (JSON.parse(readFileSync(indexFile, "utf8"
 const entry: Entry = { slug, title: plan.title, verdict: field.verdict.kind };
 writeFileSync(indexFile, `${JSON.stringify(index.some((e) => e.slug === slug) ? index.map((e) => (e.slug === slug ? entry : e)) : [...index, entry], null, 1)}\n`);
 
-console.log(field.verdict);
+console.log(field.verdict, field.work);
 console.table(field.networks);
 for (const g of field.groups) {
-  console.log(`\n${g.name}: ${g.postIds.length} posts, ${g.accounts} accounts, ${g.how}, ${g.networks.join("+")}, ${g.views} views\n  ${g.why}`);
-  for (const id of g.exhibit) { const p = field.posts.find((x) => x.id === id)!; console.log("   ", (g.how === "spoken" ? p.heard ?? "" : p.text).slice(0, 140).replace(/\s+/g, " ")); }
+  console.log(`\n${g.name}: ${g.postIds.length} posts, ${g.accounts} accounts, ${g.how.join("+")}, ${g.level}, ${g.networks.join("+")}, ${g.views} views\n  ${g.why}`);
+  for (const id of g.exhibit) { const p = field.posts.find((x) => x.id === id)!; console.log("   ", (g.how[0] === "spoken" ? p.heard ?? "" : p.text).slice(0, 140).replace(/\s+/g, " ")); }
 }

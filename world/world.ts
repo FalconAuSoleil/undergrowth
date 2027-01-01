@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { BloomEffect, EffectComposer, EffectPass, RenderPass, ToneMappingEffect, ToneMappingMode, VignetteEffect } from "postprocessing";
 import type { Field, Platform } from "../lib/types";
 import { air, island, sky } from "./island";
-import { layout, type Layout, type Spot } from "./layout";
+import { layout, signed, type Layout, type Spot } from "./layout";
 import { daisies, grass, headOf, NETS, sunflowers, tulipOf, tulips, type Uniforms } from "./meadow";
 import { roots, sharedRoots } from "./wires";
 
@@ -56,6 +56,7 @@ export class World {
   /** Size on screen of each label, given by the page. */
   sizes = new Map<string, { w: number; h: number }>();
   private sink = new Map<string, number>();
+  private signed = new Set<string>();
   private only = 0;
   onFrame: ((pins: Pin[], now: number) => void) | null = null;
 
@@ -92,6 +93,7 @@ export class World {
     (this.uniforms.uMap.value as THREE.Texture).dispose();
     const l = (this.plan = layout(field));
     this.spots = [...l.own, ...l.tulips, ...l.press];
+    this.signed = signed(field.groups);
     this.uniforms.uMap.value = texture(l.map.data, l.map.size);
     const g = (this.content = new THREE.Group());
     g.add(grass(l, this.uniforms, this.opts.blades ?? 120_000), sunflowers(l, this.uniforms), daisies(l, this.uniforms), tulips(l, this.uniforms), roots(l, this.uniforms), sharedRoots(l, this.uniforms));
@@ -152,6 +154,12 @@ export class World {
     this.digGoal = 1;
     this.go({ target: new THREE.Vector3(b.x * 0.55, -2.3, b.z * 0.55), az: near(this.cam.az, l.front), el: 0.0, dist: 23 });
     return true;
+  }
+
+  /** A look at one group, without going there: its roots stay bright, the others turn dark. */
+  peek(id: string | null) {
+    if (this.uniforms.uFocus.value) return;
+    this.uniforms.uRoot.value = id ? this.plan?.bulbs.findIndex((b) => b.group.id === id) ?? -1 : -1;
   }
 
   drag(dx: number, dy: number) {
@@ -239,29 +247,35 @@ export class World {
       boxes.push({ x: at.x, top: at.y - stem, w, h });
       out.push({ id: p.id, kind: "plot", x: at.x, y: at.y, stem, visible: at.ok && this.dig < 0.15 });
     }
-    // Every group has its name under its bulb. Where there is no room, the name moves down until it is free.
+    // A group has its name under its bulb. Where there is no room, the name moves down a little. If that is not enough, it waits for the pointer.
     const bulbs = l.bulbs.map((b) => {
       const p = this.project(b.x, b.y - b.size * 0.5, b.z);
       const top = this.project(b.x, b.y + b.size * 0.6, b.z).y;
       return { b, p, box: { x: p.x, w: (p.y - top) * 0.9, top, bottom: p.y } };
     });
     const taken = bulbs.map((v) => v.box);
-    for (const { b, p, box } of [...bulbs].sort((u, v) => u.p.y - v.p.y || u.p.x - v.p.x)) {
+    // Warning signs choose their place first.
+    for (const { b, p, box } of [...bulbs].sort((u, v) => v.p.y - u.p.y || u.p.x - v.p.x)) {
       const i = l.bulbs.indexOf(b);
       const { w, h } = this.sizes.get(b.group.id) ?? { w: 150, h: 80 };
       let top = p.y + 6;
-      if (only < 0) for (let k = 0; k < 40; k++) {
+      // On a phone, a crowd has its names in the list only.
+      const named = this.signed.has(b.group.id) && !(small && this.signed.size < l.bulbs.length);
+      if (only < 0 && !named) { this.sink.delete(b.group.id); out.push({ id: b.group.id, kind: "group", x: p.x, y: p.y, stem: 0, visible: false }); continue; }
+      let fits = true;
+      if (only < 0) for (let k = 0; ; k++) {
         const hit = taken.find((o) => o !== box && Math.abs(o.x - p.x) < (o.w + w) / 2 + 6 && top < o.bottom + 4 && top + h > o.top);
         if (!hit) break;
         top = hit.bottom + 5;
+        if (k > 12 || top - p.y > 150) { fits = false; break; }
       }
-      taken.push({ x: p.x, w, top, bottom: top + h });
+      if (fits) taken.push({ x: p.x, w, top, bottom: top + h }); else top = p.y + 6;
       // Eased, so that a name slides to its place while the camera moves.
       const goal = top - p.y - 6;
       const was = this.sink.get(b.group.id) ?? goal;
       const stem = was + (goal - was) * 0.15;
       this.sink.set(b.group.id, stem);
-      out.push({ id: b.group.id, kind: "group", x: p.x, y: p.y, stem, visible: p.ok && this.dig > 0.92 && (only < 0 || only === i) });
+      out.push({ id: b.group.id, kind: "group", x: p.x, y: p.y, stem, visible: fits && p.ok && this.dig > 0.92 && (only < 0 || only === i) });
     }
     return out;
   }

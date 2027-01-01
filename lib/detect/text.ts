@@ -84,3 +84,21 @@ export function overlaps(items: { author: string; text: string }[], minWords = 8
   }
   return out;
 }
+
+/** Tags that say nothing about the subject. Everybody adds them to be seen. */
+const EVERYWHERE = /^(fyp\w*|foryou\w*|fy|pourtoi\w*|parati\w*|viral\w*|trend\w*|explore\w*|reels?\w*|tiktok\w*|insta\w*|video\w*|shorts?|news|actu\w*|info\w*|follow\w*|like\w*|edit|capcut|greenscreen|duet|stitch)$/;
+
+/**
+ * The row of hashtags of each post, when it is a real signature.
+ * Two people can choose the same tag. They do not choose the same four, in the same order, when almost nobody else uses them.
+ */
+export function rows(texts: string[], searched: string[] = []): (string | null)[] {
+  // With only a few posts, every tag looks rare.
+  if (texts.length < 25) return texts.map(() => null);
+  const skip = new Set(searched.map((h) => h.toLowerCase()));
+  const tags = texts.map((t) => [...new Set((t.normalize("NFKC").toLowerCase().match(/#[\p{L}\p{N}_]+/gu) ?? []).map((h) => h.slice(1)))].filter((h) => !EVERYWHERE.test(h) && !skip.has(h)));
+  const tally = (l: string[]) => { const m = new Map<string, number>(); for (const x of l) m.set(x, (m.get(x) ?? 0) + 1); return m; };
+  const tag = tally(tags.flat());
+  const row = tally(tags.map((l) => l.join(" ")));
+  return tags.map((l) => { const key = l.join(" "); return l.filter((h) => tag.get(h)! <= 2 * row.get(key)!).length >= 4 ? key : null; });
+}

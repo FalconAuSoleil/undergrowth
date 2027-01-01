@@ -47,7 +47,7 @@ describe("the weight of a group", () => {
 });
 
 describe("the level of a group", () => {
-  const calm = { hour: 1, rush: false, again: 0, repeat: 0, fresh: 0, hidden: 0, after: null };
+  const calm = { hour: 1, rush: false, again: 0, repeat: 0, fresh: 0, hidden: 0, voices: 0, listed: 0, after: null };
   const level = (s: Partial<Signs>, ...kinds: TacticKind[]) => levelOf({ ...calm, ...s }, kinds.map((kind) => ({ kind, quote: "" })), 6, 6);
   it("is ordinary when accounts only share a text, whatever the text says", () => expect([level({}), level({}, "violence"), level({ repeat: 1 }, "hate"), level({ fresh: 2 })]).toEqual(["shared", "shared", "shared", "shared"]));
   it("looks organised when they also act together, like a union that calls to a march", () => expect([level({ rush: true }), level({ again: 2 }, "hurry"), level({ repeat: 2 }, "secret")]).toEqual(["organised", "organised", "organised"]));

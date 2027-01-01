@@ -38,7 +38,7 @@ export const readYoutube = (videos: Video[], channels: Channel[]): Found[] => {
     return toFound("youtube", {
       id: v.id, handle: c?.snippet?.customUrl ?? v.snippet.channelTitle, name: v.snippet.channelTitle, followers: whole(c?.statistics?.subscriberCount), born: Date.parse(c?.snippet?.publishedAt ?? "") || null,
       url: `https://www.youtube.com/watch?v=${v.id}`, t: Date.parse(v.snippet.publishedAt), text: decodeEntities([v.snippet.title, intro].filter(Boolean).join(". ")),
-      lang: v.snippet.defaultAudioLanguage?.slice(0, 2), views: whole(v.statistics?.viewCount), likes: whole(v.statistics?.likeCount),
+      more: v.snippet.description, lang: v.snippet.defaultAudioLanguage?.slice(0, 2), views: whole(v.statistics?.viewCount), likes: whole(v.statistics?.likeCount),
       seconds: seconds(v.contentDetails?.duration), video: { page: `https://www.youtube.com/watch?v=${v.id}` },
     });
   });

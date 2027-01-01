@@ -1,6 +1,7 @@
 import type { Field, Found, Group, Level, Platform, Post, Signs, Tactic, Theme } from "../types";
 import { total } from "../words";
-import { disguised } from "./text";
+import { sameRecording } from "./rhythm";
+import { disguised, overlaps } from "./text";
 
 export interface Weight { posts: number; views: number | null; likes: number | null }
 export const weigh = (posts: Post[]): Weight => ({ posts: posts.length, views: total(posts.map((p) => p.views)), likes: total(posts.map((p) => p.likes)) });
@@ -26,7 +27,17 @@ export function busiestHour(posts: Pick<Post, "t">[]): number {
   return best;
 }
 
-type Seen = Pick<Found, "id" | "who" | "t" | "platform" | "text" | "born">;
+type Seen = Pick<Found, "id" | "who" | "t" | "platform" | "text" | "born" | "heard" | "beats" | "listed">;
+
+/** How many different voices read the same text. One sound that people reuse counts once, whoever posts it. */
+export function voicesOf(posts: Pick<Found, "who" | "heard" | "beats">[]): number {
+  const spoken = posts.filter((p) => p.beats);
+  const same = overlaps(spoken.map((p) => ({ author: p.who, text: p.heard ?? "" })), 30, 0.6, 0.3);
+  const read = new Set(same.flatMap((o) => [o.a, o.b]));
+  const voices: number[] = [];
+  for (const i of read) if (!voices.some((v) => spoken[v].who === spoken[i].who || sameRecording(spoken[v].beats, spoken[i].beats) !== false)) voices.push(i);
+  return voices.length > 1 ? voices.length : 0;
+}
 
 /**
  * What the accounts of a group did besides sharing a text. Counts that anyone can check again.
@@ -63,6 +74,8 @@ export function signsOf(group: Pick<Group, "postIds">, everywhere: Pick<Group, "
     again: met.size, repeat: [...count.values()].filter((n) => n > 1).length,
     fresh: new Set(mine.filter((p) => p.born !== null && p.t - p.born < NEW).map((p) => p.who)).size,
     hidden: mine.filter((p) => disguised(p.text)).length,
+    voices: voicesOf(mine),
+    listed: mine.filter((p) => p.listed).length,
     after: others.length < 10 ? null : others.filter((p) => p.t > start).length / others.length,
   };
 }
@@ -72,14 +85,15 @@ const WORRYING = new Set<Tactic["kind"]>(["violence", "hate", "personal"]);
 
 /**
  * Sharing a text is ordinary. A group looks organised when its accounts also did it at the same time, several times,
- * or with several texts. It shows warning signs when, on top of that, something is hidden or can hurt people.
+ * with several texts, or when several people read it aloud, each with their own voice.
+ * It shows warning signs when, on top of that, something is hidden, can hurt people, or leads to a website on a public list.
  * Words alone never raise the level: an angry text shared by strangers is only an angry text.
  */
 export function levelOf(signs: Signs, tactics: Tactic[], accounts: number, posts: number): Level {
   const fresh = signs.fresh >= 3 && signs.fresh * 2 >= accounts;
   const hidden = signs.hidden >= 3 && signs.hidden * 2 >= posts;
-  if (!signs.rush && !signs.again && signs.repeat < 2 && !fresh && !hidden) return "shared";
-  return fresh || hidden || tactics.some((t) => WORRYING.has(t.kind)) ? "warning" : "organised";
+  if (!signs.rush && !signs.again && signs.repeat < 2 && signs.voices < 3 && !fresh && !hidden) return "shared";
+  return fresh || hidden || signs.listed > 0 || tactics.some((t) => WORRYING.has(t.kind)) ? "warning" : "organised";
 }
 
 export const percent = (part: number | null, all: number | null): string => {

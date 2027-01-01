@@ -9,10 +9,10 @@ import type { Found, Network, Plan, Platform } from "./types";
 import { NAME } from "./words";
 
 /** Posts asked from each network. A live visit stays small: every post from Apify costs money. */
-export type Size = Record<Platform, number> & { listen: number; seconds: number };
-export const LIVE: Size = { tiktok: 40, instagram: 60, facebook: 40, youtube: 90, press: 60, listen: 60, seconds: 110 };
+export type Size = Record<Platform, number> & { listen: number; seconds: number; /** Extra searches that Gemini may decide to run, and where. */ follow: { searches: number; networks: Platform[]; seconds: number } };
+export const LIVE: Size = { tiktok: 40, instagram: 60, facebook: 40, youtube: 90, press: 60, listen: 90, seconds: 100, follow: { searches: 3, networks: ["youtube", "instagram"], seconds: 45 } };
 /** The prepared examples are collected once, so they can go further. */
-export const PREPARED: Size = { tiktok: 150, instagram: 150, facebook: 150, youtube: 140, press: 90, listen: 400, seconds: 600 };
+export const PREPARED: Size = { tiktok: 150, instagram: 150, facebook: 150, youtube: 140, press: 90, listen: 400, seconds: 600, follow: { searches: 10, networks: ["youtube", "instagram", "tiktok", "facebook"], seconds: 240 } };
 
 const READERS: Record<Exclude<Platform, "press">, (s: Search) => Promise<Found[]>> = { tiktok, instagram, youtube, facebook };
 

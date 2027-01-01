@@ -1,5 +1,6 @@
-import type { Found, Group, Platform } from "../types";
-import { overlaps } from "./text";
+import type { Found, Group, Pair, Platform, Tie } from "../types";
+import { sameRecording } from "./rhythm";
+import { overlaps, rows } from "./text";
 import { total } from "../words";
 
 /** A caption and a speech are long enough to compare from this many words. */
@@ -9,28 +10,47 @@ const SPOKEN = { words: 30, shared: 0.6 };
 /** Two people with the same sentence is a coincidence or a couple of friends. Three is a pattern worth showing. */
 export const PEOPLE = 3;
 
-export type Draft = Omit<Group, "name" | "does" | "why" | "signs" | "tactics" | "level">;
+export type Draft = Omit<Group, "name" | "does" | "why" | "signs" | "tactics" | "level" | "more" | "source">;
+
+const KINDS: Tie[] = ["written", "spoken", "video", "reworded", "tags"];
+
+/** What the code cannot see alone, and that Gemini checked pair by pair. */
+export interface Seen { video?: Pair[]; reworded?: Pair[]; searched?: string[] }
 
 /**
- * Finds groups of posts from different people that share the same words, written or spoken.
- * No model takes part: the same posts always give the same groups.
+ * Finds groups of posts from different people that share the same words, the same video or the same row of hashtags.
+ * Fixed rules decide: the same posts and the same answers always give the same groups.
  * Newspapers are left out. They print the same agency reports every day, and everybody knows it.
  */
-export function findGroups(posts: Found[]): Draft[] {
+export function findGroups(posts: Found[], seen: Seen = {}): Draft[] {
   const people = posts.filter((p) => p.platform !== "press");
-  const links = new Map<number, Map<number, { written: boolean; spoken: boolean; strength: number }>>();
-  const join = (a: number, b: number, kind: "written" | "spoken", strength: number) => {
+  const links = new Map<number, Map<number, { kinds: Set<Tie>; strength: number }>>();
+  const join = (a: number, b: number, kind: Tie, strength: number) => {
     // Posting your own text twice is not two people.
     if (people[a].who === people[b].who) return;
     for (const [x, y] of [[a, b], [b, a]]) {
       const m = links.get(x) ?? links.set(x, new Map()).get(x)!;
-      const l = m.get(y) ?? m.set(y, { written: false, spoken: false, strength: 0 }).get(y)!;
-      l[kind] = true;
+      const l = m.get(y) ?? m.set(y, { kinds: new Set(), strength: 0 }).get(y)!;
+      l.kinds.add(kind);
       l.strength = Math.max(l.strength, strength);
     }
   };
   for (const o of overlaps(people.map((p) => ({ author: p.who, text: p.text })), WRITTEN.words, WRITTEN.shared)) join(o.a, o.b, "written", o.jaccard);
-  for (const o of overlaps(people.map((p) => ({ author: p.who, text: p.heard ?? "" })), SPOKEN.words, SPOKEN.shared, 0.3)) join(o.a, o.b, "spoken", o.jaccard);
+  for (const o of overlaps(people.map((p) => ({ author: p.who, text: p.heard ?? "" })), SPOKEN.words, SPOKEN.shared, 0.3)) {
+    const [a, b] = [people[o.a], people[o.b]];
+    // One sound that people pick in the app is a trend, not a text that several people read.
+    const picked = !(a.sound && b.sound && a.sound !== b.sound);
+    if (!(picked && sameRecording(a.beats, b.beats))) join(o.a, o.b, "spoken", o.jaccard);
+  }
+
+  const at = new Map(people.map((p, i) => [p.id, i]));
+  for (const kind of ["video", "reworded"] as const) for (const { a, b, p } of seen[kind] ?? []) {
+    const [x, y] = [at.get(a), at.get(b)];
+    if (x !== undefined && y !== undefined) join(x, y, kind, p / 2);
+  }
+  const row = new Map<string, number[]>();
+  rows(people.map((p) => p.text), seen.searched).forEach((r, i) => { if (r) (row.get(r) ?? row.set(r, []).get(r)!).push(i); });
+  for (const l of row.values()) l.forEach((a, i) => l.slice(i + 1).forEach((b) => join(a, b, "tags", 0.4)));
 
   // Every member must match the same central post. Following links from one to the next would drift to another text.
   const free = new Set(links.keys());
@@ -53,7 +73,7 @@ export function findGroups(posts: Found[]): Draft[] {
     const pair = [people[centre], people[twin]].sort((a, b) => a.t - b.t);
     groups.push({
       id: "", postIds: list.map((p) => p.id), accounts,
-      how: ties.every((t) => t.written && !t.spoken) ? "written" : ties.every((t) => t.spoken && !t.written) ? "spoken" : "both",
+      how: KINDS.map((k) => ({ k, n: ties.filter((t) => t.kinds.has(k)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n).map((x) => x.k),
       networks: [...new Set(list.map((p) => p.platform))] as Platform[],
       spread: Math.round((list.at(-1)!.t - list[0].t) / 1000),
       views: total(list.map((p) => p.views)),

@@ -9,7 +9,7 @@ describe("posts with the same words", () => {
   it("make a group from three accounts, across networks", () => {
     const g = findGroups([post({ text: CALL }), post({ text: `${CALL} 🔥 #saturday`, platform: "facebook" }), post({ text: CALL.toUpperCase(), platform: "instagram" }), post({ text: own(1) })]);
     expect(g).toHaveLength(1);
-    expect(g[0]).toMatchObject({ accounts: 3, how: "written" });
+    expect(g[0]).toMatchObject({ accounts: 3, how: ["written"] });
     expect(new Set(g[0].networks)).toEqual(new Set(["tiktok", "facebook", "instagram"]));
   });
   it("need three accounts: two are not enough", () => expect(findGroups([post({ text: CALL }), post({ text: CALL })])).toEqual([]));
@@ -23,7 +23,7 @@ describe("posts with the same words", () => {
       post({ text: "", heard: `Hello everyone. ${SPEECH} Thank you.`, platform: "youtube" }),
     ]);
     expect(g).toHaveLength(1);
-    expect(g[0].how).toBe("spoken");
+    expect(g[0].how).toEqual(["spoken"]);
   });
   it("are not made by newspapers, short words or hashtags", () => {
     const three = (p: Parameters<typeof post>[0]) => [post(p), post(p), post(p)];

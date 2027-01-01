@@ -23,6 +23,19 @@ export interface Spot {
 /** Rows of tulips: the posts of one group in one theme. */
 export interface Bed { group: number; x: number; y: number; z: number; rot: number; w: number; d: number; rows: number; gap: number }
 
+const FLOOR = 0.95;
+
+/**
+ * The groups that have their name written in the earth. With many groups, only the ones that matter:
+ * the others show their name under the pointer, and in the list.
+ */
+export function signed(groups: Group[]): Set<string> {
+  const rank = (g: Group) => (g.level === "warning" ? 2 : 1);
+  const deep = groups.filter((g) => g.level !== "shared").sort((a, b) => rank(b) - rank(a) || (b.views ?? 0) - (a.views ?? 0)).slice(0, 6);
+  const near = groups.filter((g) => g.level === "shared");
+  return new Set([...deep, ...(near.length <= 5 ? near : [])].map((g) => g.id));
+}
+
 /** One bulb per group. Its tulips can stand in several gardens. */
 export interface Bulb { group: Group; x: number; y: number; z: number; size: number }
 
@@ -223,21 +236,23 @@ export function layout(field: Field): Layout {
   const ux = Math.cos(front);
   const uz = -Math.sin(front);
   const across = (p: { x: number; z: number }) => p.x * ux + p.z * uz;
-  // They share the whole width of the rock, in the same order as their flowers: every name needs room.
-  const wish = field.groups.map((_, i) => { const mine = beds.filter((b) => b.group === i); return (mine.reduce((v, b) => v + across(b), 0) / (mine.length || 1)) * 0.7; });
-  const order = [...wish.keys()].sort((a, b) => wish[a] - wish[b]);
-  const gap = Math.min(4.2, 11 / Math.max(1, wish.length - 1));
-  const at = wish.map((_, i) => (order.indexOf(i) - (wish.length - 1) / 2) * gap);
-  // The rock is narrow at the bottom: only bulbs near its middle hang low. Starting from the edges, close neighbours take turns.
-  const low = new Map<number, boolean>();
-  for (const i of [...at.keys()].sort((a, b) => Math.abs(at[b]) - Math.abs(at[a]))) {
-    const beside = [...low].filter(([j]) => Math.abs(at[j] - at[i]) < 3.6).sort(([a], [b]) => Math.abs(at[a] - at[i]) - Math.abs(at[b] - at[i]))[0];
-    low.set(i, Math.abs(at[i]) < 3.6 && !!beside && !beside[1]);
-  }
-  const bulbs = field.groups.map((group, i): Bulb => ({
-    group, x: at[i] * ux, z: at[i] * uz, y: low.get(i) ? -4.9 : -3.3,
-    size: Math.min(1.7, 0.75 + 0.16 * Math.sqrt(group.postIds.length)),
-  }));
+  const wish = field.groups.map((_, i) => { const mine = beds.filter((b) => b.group === i); return mine.reduce((v, b) => v + across(b), 0) / (mine.length || 1); });
+  const row = (pick: (g: Group) => boolean) => [...wish.keys()].filter((i) => pick(field.groups[i])).sort((a, b) => wish[a] - wish[b]);
+  const place = new Map<number, { at: number; y: number; most: number }>();
+  // The deeper a group hangs, the less ordinary it looks. Ordinary groups stay near the flowers, on one to three lines.
+  const near = row((g) => g.level === "shared");
+  const floors = near.length <= 7 ? 1 : near.length <= 18 ? 2 : 3;
+  const gap = Math.min(3.4, 11.6 / Math.max(1, near.length - 1));
+  near.forEach((i, k) => place.set(i, { at: (k - (near.length - 1) / 2) * gap, y: -2.9 - (k % floors) * FLOOR, most: Math.min(floors * gap, floors > 1 ? Math.hypot(gap, FLOOR) : 9) - 0.14 }));
+  const end = -2.9 - (floors - 1) * FLOOR;
+  // The others share one line of columns, so that no name has a bulb under it.
+  const deep = row((g) => g.level !== "shared");
+  const wide = Math.min(3.3, 7 / Math.max(1, deep.length - 1));
+  deep.forEach((i, k) => place.set(i, { at: (k - (deep.length - 1) / 2) * wide, y: field.groups[i].level === "warning" ? Math.min(-6.3, end - 2.5) : Math.min(-4.8, end - 1.3), most: wide - 0.14 }));
+  const bulbs = field.groups.map((group, i): Bulb => {
+    const p = place.get(i)!;
+    return { group, x: p.at * ux, z: p.at * uz, y: p.y, size: Math.max(0.3, Math.min(1.7, p.most, 0.75 + 0.16 * Math.sqrt(group.postIds.length))) };
+  });
   return { own, press, tulips, spacing, step, beds, bulbs, plots, front, map: { size, data } };
 }
 

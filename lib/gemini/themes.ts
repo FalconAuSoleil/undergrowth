@@ -1,6 +1,7 @@
 import { z } from "zod";
-import type { Found, Plan, Theme } from "../types";
+import type { Found, Plan, Theme, Work } from "../types";
 import { pool } from "../sources/http";
+import { file } from "./checker";
 import { askJson, DATA_RULE, PLAIN, READER, THINKER } from "./client";
 
 /** What people wrote, then what they said. Many captions are only hashtags. */
@@ -27,34 +28,39 @@ Describe what the posts say. Do not judge whether it is true or right. ${PLAIN}`
   });
 }
 
-/** Every post gets one theme, or is set aside as off topic. Batches run side by side. */
-export async function sortPosts(plan: Plan, posts: Found[]): Promise<{ about: string; themes: Theme[]; kept: Found[]; dropped: number }> {
-  const { about, themes } = await readStory(plan, posts);
+/** A second way, if the first one does not answer: a list of posts, a list of numbers. */
+async function fileTogether(plan: Plan, posts: Found[], themes: { title: string; what: string }[]): Promise<(number | undefined)[]> {
   const size = 70;
   const batches = Array.from({ length: Math.ceil(posts.length / size) }, (_, i) => posts.slice(i * size, (i + 1) * size));
   const menu = themes.map((t, i) => `${i}: ${t.title}. ${t.what}`).join("\n");
-  const labels = await pool(batches, 12, async (batch) => {
-    const r = await askJson({
-      model: READER,
-      thinking: "minimal",
-      system: `You file short posts, in any language. ${DATA_RULE}
+  const labels = await pool(batches, 12, async (batch) => (await askJson({
+    model: READER,
+    thinking: "minimal",
+    system: `You file short posts, in any language. ${DATA_RULE}
 Answer with one number per post, in order: the number of the theme it fits best, or -1 if the post is not about the story at all. When a post is about the story but fits no theme well, take the closest one.`,
-      input: `Story: ${plan.topic}\nThemes:\n${menu}\n\nPosts (${batch.length}):\n${batch.map(line).join("\n")}`,
-      schema: z.object({ labels: z.array(z.number().int().min(-1).max(themes.length - 1)).length(batch.length) }),
-    });
-    return r.labels;
-  });
+    input: `Story: ${plan.topic}\nThemes:\n${menu}\n\nPosts (${batch.length}):\n${batch.map(line).join("\n")}`,
+    schema: z.object({ labels: z.array(z.number().int().min(-1).max(themes.length - 1)).length(batch.length) }),
+  })).labels);
+  return batches.flatMap((b, i) => b.map((_, k) => labels[i]?.[k]));
+}
+
+/** Every post gets one theme, or is set aside as off topic. Each post is judged alone, so that no post can change another. */
+export async function sortPosts(plan: Plan, posts: Found[], work: Work): Promise<{ about: string; themes: Theme[]; kept: Found[]; dropped: number }> {
+  const { about, themes } = await readStory(plan, posts);
+  const filed = await pool(posts, 40, (p) => file(line(p, 1).slice(3), plan.topic, themes, work));
+  const label: (number | undefined)[] = filed.map((f) => (!f ? undefined : f.about < 0.5 ? -1 : f.theme ?? undefined));
+  const lost = posts.flatMap((_, i) => (filed[i] ? [] : [i]));
+  if (lost.length) (await fileTogether(plan, lost.map((i) => posts[i]), themes)).forEach((l, k) => { label[lost[k]] = l; });
 
   const out: Theme[] = themes.map((t, i) => ({ id: `theme-${i + 1}`, title: t.title, postIds: [] }));
   const rest: Theme = { id: "theme-other", title: "Other posts", postIds: [] };
   const kept: Found[] = [];
   let dropped = 0;
-  batches.forEach((batch, b) => batch.forEach((p, i) => {
-    // A batch that failed keeps its posts: losing them silently would be worse than a vague label.
-    const l = labels[b]?.[i];
-    if (l === -1) { dropped++; return; }
+  posts.forEach((p, i) => {
+    if (label[i] === -1) { dropped++; return; }
+    // A post that nobody could file stays: losing it silently would be worse than a vague label.
     kept.push(p);
-    (l === undefined ? rest : out[l]).postIds.push(p.id);
-  }));
+    (out[label[i] ?? -1] ?? rest).postIds.push(p.id);
+  });
   return { about: about.slice(0, 260), themes: [...out, rest].filter((t) => t.postIds.length), kept, dropped };
 }
