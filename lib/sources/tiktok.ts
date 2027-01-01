@@ -27,17 +27,27 @@ export const readTiktok = (items: Item[]): Found[] =>
     })];
   });
 
+/** One run reads about 120 videos in two minutes. For more, two runs share the searches and work at the same time. */
+const ONE_RUN = 130;
+
 export async function tiktok(s: Search): Promise<Found[]> {
-  const searchQueries = s.plan.queries.map((q) => q.q);
-  const items = await runActor<Item>("clockworks/tiktok-scraper", {
-    searchQueries,
-    searchSection: "/video",
-    resultsPerPage: Math.ceil(s.max / searchQueries.length),
-    videoSearchDateFilter: period(s.plan.from),
-    oldestPostDateUnified: day(s.plan.from),
-    newestPostDate: day(s.plan.to),
-    // Gemini needs the video itself to hear what people say.
-    shouldDownloadVideos: !s.light,
-  }, { usd: +(s.max * 0.007).toFixed(2), seconds: s.seconds, floor: 0.5 });
+  const all = s.plan.queries.map((q) => q.q);
+  const half = s.max > ONE_RUN && all.length > 1 ? 2 : 1;
+  const max = Math.floor(s.max / half);
+  const runs = await Promise.allSettled(Array.from({ length: half }, (_, k) => {
+    const searchQueries = all.filter((_, i) => i % half === k);
+    return runActor<Item>("clockworks/tiktok-scraper", {
+      searchQueries,
+      searchSection: "/video",
+      resultsPerPage: Math.max(1, Math.floor(max / searchQueries.length)),
+      videoSearchDateFilter: period(s.plan.from),
+      oldestPostDateUnified: day(s.plan.from),
+      newestPostDate: day(s.plan.to),
+      // Gemini needs the video itself to hear what people say.
+      shouldDownloadVideos: !s.light,
+    }, { usd: +(max * 0.0065).toFixed(2), seconds: s.seconds, floor: 0.5 });
+  }));
+  const items = runs.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+  if (runs.every((r) => r.status === "rejected")) throw (runs[0] as PromiseRejectedResult).reason;
   return tidy(readTiktok(items), s);
 }

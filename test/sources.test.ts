@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { collect, LIVE, LIVE_USD } from "../lib/collect";
+import { collect, LIVE, LIVE_RUNS } from "../lib/collect";
 import { enoughFor, Missing, runActor } from "../lib/sources/apify";
 import { readFacebook } from "../lib/sources/facebook";
 import { instagram, readInstagram } from "../lib/sources/instagram";
@@ -87,21 +87,69 @@ describe("spending", () => {
     vi.stubEnv("APIFY_DAILY_USD", "9");
     spent = 0;
     await collect({ ...plan, queries: ["a", "b", "c", "d", "e", "f"].map((q) => ({ lang: "fr", q })), hashtags: ["x", "y", "z"] }, LIVE);
-    // TikTok refuses a ceiling under 0.50 $. There, the number of videos holds the price: 0.007 $ each at most.
-    const first = calls.flatMap((c) => c.match(/maxTotalChargeUsd=([\d.]+)/)?.[1] ?? []).map(Number).map((x) => (x === Math.max(0.5, +(LIVE.tiktok * 0.007).toFixed(2)) ? LIVE.tiktok * 0.007 : x));
-    expect(first).toHaveLength(3);
+    const ceilings = () => calls.flatMap((c) => c.match(/maxTotalChargeUsd=([\d.]+)/)?.[1] ?? []).map(Number);
+    const first = ceilings();
     calls.length = 0;
     await instagram({ plan, max: 15, seconds: 10, light: true });
-    const again = Number(calls.join().match(/maxTotalChargeUsd=([\d.]+)/)![1]);
-    expect(first.reduce((a, b) => a + b) + LIVE.follow.searches * again).toBeLessThanOrEqual(LIVE_USD);
+    const again = ceilings();
+    expect(again).toHaveLength(1);
+    const runs = [...first, ...Array(LIVE.follow.searches).fill(again[0])].sort((a, b) => b - a);
+    expect(runs).toEqual([...LIVE_RUNS].sort((a, b) => b - a));
+    expect(runs.reduce((a, b) => a + b)).toBeLessThanOrEqual(2);
   });
   it("refuses a search before it starts when the day or the month is almost empty", async () => {
     vi.useFakeTimers({ now: Date.now() + 86_400_000 * 6, toFake: ["Date"] });
     spent = 0.7;
-    expect([await enoughFor(0.25), await enoughFor(0.4)]).toEqual([true, false]);
+    expect([await enoughFor([0.25]), await enoughFor([0.4])]).toEqual([true, false]);
     vi.stubEnv("APIFY_DAILY_USD", "9");
     vi.stubEnv("APIFY_MONTHLY_USD", "0.8");
-    expect(await enoughFor(0.35)).toBe(false);
+    expect(await enoughFor([0.35])).toBe(false);
+  });
+  describe("with a second account", () => {
+    const used: string[] = [];
+    let bill: Record<string, number> = {};
+    let refuse: string[] = [];
+    const DAY = 86_400_000;
+    const open = (days: number) => {
+      vi.useFakeTimers({ now: Date.now() + DAY * days, toFake: ["Date"] });
+      used.length = 0; bill = { one: 0, two: 0 }; refuse = [];
+      vi.stubEnv("APIFY_TOKEN", "one"); vi.stubEnv("APIFY_TOKEN_2", "two"); vi.stubEnv("APIFY_DAILY_USD", "5"); vi.stubEnv("APIFY_MONTHLY_USD", "5");
+      vi.stubGlobal("fetch", async (u: string, o?: RequestInit) => {
+        const key = (o?.headers as Record<string, string>).authorization.replace("Bearer ", "");
+        if (u.includes("usage/monthly")) return json({ data: { dailyServiceUsages: [{ date: `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`, totalUsageCreditsUsd: bill[key] }] } });
+        if (o?.method === "POST" && refuse.includes(key)) return new Response("{}", { status: 402 });
+        used.push(key);
+        return o?.method === "POST" ? json({ data: { id: "r", status: "SUCCEEDED", defaultDatasetId: "d", usageTotalUsd: 0.1 } }) : json([{ ok: true }]);
+      });
+    };
+    const run = () => runActor("a/b", {}, { usd: 0.4, seconds: 60 });
+    it("uses the first one while it has credit, and reads the posts with the same key", async () => {
+      open(10); await run();
+      expect(used).toEqual(["one", "one"]);
+    });
+    it("goes on with the second one when the first is empty", async () => {
+      open(12); bill = { one: 4.8, two: 1 };
+      expect(await enoughFor([1.5])).toBe(true);
+      await run();
+      expect(used).toEqual(["two", "two"]);
+    });
+    it("goes on with the second one when Apify refuses the first", async () => {
+      open(14); refuse = ["one"]; await run();
+      expect(used).toEqual(["two", "two"]);
+    });
+    it("adds up what is left on both, run by run", async () => {
+      open(18); bill = { one: 4.1, two: 3.9 };
+      expect(await enoughFor([1.9])).toBe(false);
+      expect(await enoughFor([0.8, 0.8, 0.2])).toBe(true);
+      await Promise.all([0.8, 0.8, 0.2].map((usd) => runActor("a/b", {}, { usd, seconds: 60 })));
+      expect([used.filter((k) => k === "one").length, used.filter((k) => k === "two").length]).toEqual([2, 4]);
+    });
+    it("stops when both are empty", async () => {
+      open(16); bill = { one: 4.8, two: 4.9 };
+      expect(await enoughFor([1.5])).toBe(false);
+      await expect(run()).rejects.toThrow("daily limit");
+      expect(used).toEqual([]);
+    });
   });
   it("says so when there is no key", async () => {
     vi.stubEnv("APIFY_TOKEN", "");

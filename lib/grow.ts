@@ -1,4 +1,4 @@
-import { collect, LIVE, LIVE_USD, type Size } from "./collect";
+import { collect, LIVE, LIVE_RUNS, type Size } from "./collect";
 import { findGroups } from "./detect/groups";
 import { levelOf, signsOf } from "./detect/impact";
 import { judge } from "./detect/verdict";
@@ -81,7 +81,7 @@ export async function* grow(request: string): AsyncGenerator<GrowEvent> {
   const say = (text: string) => push({ type: "say", text });
 
   const work = (async () => {
-    if (process.env.GEMINI_API_KEY && !(await enoughFor(LIVE_USD))) throw new Refusal(BROKE);
+    if (process.env.GEMINI_API_KEY && !(await enoughFor(LIVE_RUNS))) throw new Refusal(BROKE);
     say(/youtu/.test(request) ? "Gemini is watching the video." : "Gemini is choosing what to look for.");
     const plan = await scout(request);
     say(`Searching “${plan.title}” on TikTok, Instagram, YouTube and Facebook.`);
