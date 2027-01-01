@@ -1,7 +1,9 @@
 /**
  * Collects a past event once, with the same collectors and the same detector as the live app,
  * and writes it to public/cases/<slug>.json so that it opens instantly.
- *   pnpm case paris-october-2026
+ *   pnpm case paris-october-2026            collect, then sort with Gemini
+ *   pnpm case paris-october-2026 --reuse    sort again what was already collected
+ * Without GEMINI_API_KEY the posts are grouped by the keywords of the case file, and the page says so.
  */
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -10,20 +12,24 @@ import { bluesky } from "../lib/sources/bluesky";
 import { mastodon } from "../lib/sources/mastodon";
 import { press } from "../lib/sources/press";
 import { telegram } from "../lib/sources/telegram";
-import { parseArticle } from "../lib/sources/pravda";
+import { parseArticle, toPost } from "../lib/sources/pravda";
 import { pool } from "../lib/sources/http";
-import { matcher } from "../lib/detect/text";
+import { matcher, relevance } from "../lib/detect/text";
+import { finish, trim } from "../lib/grow";
 import { findRoots } from "../lib/detect/roots";
 import { judge } from "../lib/detect/verdict";
 import type { Field, Plan, Platform, Post } from "../lib/types";
 
-interface Case { slug: string; plan: Plan; telegramTerms: string[]; watch: string[]; editions: string[]; blueskyBudget: number }
+interface Case { slug: string; plan: Plan; telegramTerms: string[]; watch: string[]; editions: string[]; blueskyBudget: number; byKeyword: { elsewhere: string[]; here: string[]; stories: { title: string; keywords: string[] }[] } }
 const slug = process.argv[2];
 const c = JSON.parse(readFileSync(`data/cases/${slug}.json`, "utf8")) as Case;
 c.plan.from = Date.parse(c.plan.from as unknown as string);
 c.plan.to = Date.parse(c.plan.to as unknown as string);
 const { from, to } = c.plan;
+const rawFile = `.cache/${slug}-raw.json`;
+type Raw = { posts: Post[]; coverage: Field["coverage"]; collectedAt: number };
 
+async function collect(): Promise<Raw> {
 const onTopic = matcher(c.plan.keywords);
 const coverage: Field["coverage"] = [];
 async function step(platform: Platform, label: string, run: () => Promise<Post[]>): Promise<Post[]> {
@@ -84,14 +90,52 @@ const sites = await step("site", "Pravda sites, ten minutes after each channel p
   return [...near].flatMap((u) => {
     const a = cache[u];
     if (!a || !(a.t >= from && a.t <= to) || !a.links.some((l) => cited.has(l.toLowerCase().split("/").slice(0, 2).join("/"))) || !onTopic(`${a.title} ${a.body}`)) return [];
-    const host = new URL(u).host;
-    return [{ id: `site:${u.replace("https://", "")}`, platform: "site" as const, author: host, authorIsPublic: true, url: u, t: a.t, preciseTime: true, text: `${a.title}\n${a.body}`.slice(0, 1200), lang: null, links: a.links, authorSince: null, declaredBot: false }];
+    return [toPost(new URL(u).host, u, a.t, a.title, a.body, a.links)];
   });
 });
 
-mkdirSync("public/cases", { recursive: true });
 const posts = [...sky, ...masto, ...news, ...tg, ...sites].sort((a, b) => a.t - b.t);
-writeFileSync(`.cache/${slug}-raw.json`, JSON.stringify({ posts, coverage, plan: c.plan, collectedAt: Date.now() }));
-const { roots, actors, tested } = findRoots(posts);
-console.log({ posts: posts.length, tested, verdict: judge(posts, roots, actors) });
-for (const r of roots) console.log(r.kind, r.postIds.length, r.outlets.slice(0, 6).join(", "), "|", r.evidence, r.luck, "|", r.actorId);
+return { posts, coverage, collectedAt: Date.now() };
+}
+
+/** Same rules as the live path, except that words from the case file replace Gemini. */
+function finishByKeyword(raw: Raw): Field {
+  const { elsewhere, here, stories: shelves } = c.byKeyword;
+  const far = matcher(elsewhere);
+  const near = matcher(here);
+  const kept = raw.posts.filter((p) => !elsewhere.length || !far(p.text) || near(p.text));
+  const used = new Set<string>();
+  const stories = shelves
+    .map(({ title, keywords }, i) => {
+      const fits = keywords.length ? matcher(keywords) : () => true;
+      return { id: `s${i}`, title, postIds: kept.filter((p) => !used.has(p.id) && fits(p.text)).map((p) => (used.add(p.id), p.id)) };
+    })
+    .filter((s) => s.postIds.length);
+  const found = findRoots(kept, undefined, relevance(c.plan.keywords));
+  // Nobody looked for an innocent explanation here, so only documented actors are shown.
+  const roots = found.roots.filter((r) => found.actors.find((a) => a.id === r.actorId)?.attribution === "documented");
+  const actors = found.actors.filter((a) => roots.some((r) => r.actorId === a.id));
+  return { slug, plan: c.plan, collectedAt: raw.collectedAt, posts: trim(kept, roots), stories, roots, actors, cleared: [], sortedBy: "keywords", dropped: raw.posts.length - kept.length, verdict: judge(kept, roots, actors), coverage: raw.coverage };
+}
+
+const reuse = process.argv.includes("--reuse") && existsSync(rawFile);
+const raw = reuse ? (JSON.parse(readFileSync(rawFile, "utf8")) as Raw) : await collect();
+if (!reuse) writeFileSync(rawFile, JSON.stringify(raw));
+const field = process.env.GEMINI_API_KEY
+  ? { ...(await finish(slug, c.plan, raw.posts, raw.coverage, (t) => console.log(" ", t))), collectedAt: raw.collectedAt }
+  : finishByKeyword(raw);
+
+mkdirSync("public/cases", { recursive: true });
+writeFileSync(`public/cases/${slug}.json`, JSON.stringify(field));
+const indexFile = "public/cases/index.json";
+type Entry = { slug: string; title: string; verdict: string };
+const index = existsSync(indexFile) ? (JSON.parse(readFileSync(indexFile, "utf8")) as Entry[]) : [];
+const entry: Entry = { slug, title: c.plan.title, verdict: field.verdict.kind };
+writeFileSync(indexFile, `${JSON.stringify(index.some((e) => e.slug === slug) ? index.map((e) => (e.slug === slug ? entry : e)) : [...index, entry], null, 1)}\n`);
+
+console.log({ sortedBy: field.sortedBy, posts: field.posts.length, dropped: field.dropped, verdict: field.verdict });
+for (const s of field.stories) console.log(" ", String(s.postIds.length).padStart(5), s.title);
+for (const r of field.roots) {
+  console.log(r.kind, r.postIds.length, r.outlets.slice(0, 5).join(", "), "|", r.evidence, r.luck ?? "", "|", r.actorId);
+  for (const id of r.exhibit ?? []) console.log("     ", field.posts.find((p) => p.id === id)?.text.slice(0, 130).replace(/\s+/g, " "));
+}

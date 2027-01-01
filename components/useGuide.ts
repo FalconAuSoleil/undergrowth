@@ -21,7 +21,7 @@ export const dossier = (f: Field): string =>
     days: [f.plan.from, f.plan.to].map((t) => new Date(t).toISOString().slice(0, 10)),
     verdict: f.verdict,
     stories: f.stories.map((s) => ({ id: s.id, title: s.title, posts: s.postIds.length })),
-    roots: f.roots.map((r) => ({ id: r.id, kind: r.kind, posts: r.postIds.length, outlets: r.outlets.slice(0, 10), evidence: r.evidence, chance_of_luck: r.luck, actor: r.actorId })),
+    roots: f.roots.map((r) => ({ id: r.id, kind: r.kind, posts: r.postIds.length, outlets: r.outlets.slice(0, 10), copies_from: r.copies.slice(0, 10), evidence: r.evidence, chance_of_luck: r.luck, actor: r.actorId })),
     actors: f.actors.map((a) => ({ id: a.id, name: a.name, country: a.country, attribution: a.attribution, note: a.note, sources: a.references.map((r) => r.publisher) })),
     cleared_by_gemini: f.cleared.map((c) => c.explanation),
     searched: f.coverage.map((c) => ({ where: c.label, posts: c.posts, answered: c.ok })),

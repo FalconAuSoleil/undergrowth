@@ -14,7 +14,8 @@ const OWN = /^t\.me\/(pravda\w*|share|addlist|\+|s\/)/i;
 const channelsIn = (html: string) =>
   [...new Set([...html.matchAll(/https?:\/\/t\.me\/[\w+/-]+/g)].map((m) => canonical(m[0])).filter((x): x is string => !!x && !OWN.test(x)))];
 
-const toPost = (host: string, url: string, t: number, title: string, body: string, links: string[]): Post => ({
+/** Titles are often the first line of the body again: keep them only when they add something. */
+export const toPost = (host: string, url: string, t: number, title: string, body: string, links: string[]): Post => ({
   id: `site:${url.replace(/^https?:\/\//, "")}`,
   platform: "site",
   author: host,
@@ -22,7 +23,7 @@ const toPost = (host: string, url: string, t: number, title: string, body: strin
   url,
   t,
   preciseTime: true,
-  text: (body.startsWith(title.slice(0, 30)) ? body : `${title}\n${body}`).slice(0, 1200),
+  text: (body.startsWith(title.slice(0, 24)) ? body : `${title}\n${body}`).slice(0, 1200),
   lang: null,
   links,
   authorSince: null,

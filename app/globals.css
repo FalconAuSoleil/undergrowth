@@ -74,7 +74,8 @@ h2 { font-weight: 800; font-size: clamp(32px, 3.9vw, 58px); line-height: .95; le
 .pin.box > button { transform: translate(58px, -50%); text-align: left; max-width: 190px; color: #ffd9b8; text-shadow: 0 0 10px #140b06, 0 0 4px #140b06; }
 .pin.box > button:hover { color: #fff; }
 .pin.box small, .pin.actor small { display: block; font-weight: 450; font-size: 13.5px; color: #f6e3c8c4; }
-.pin.actor > div { transform: translate(-50%, 34px); font-size: 19px; font-weight: 750; color: #fff1dd; text-shadow: 0 0 12px #140b06, 0 0 4px #140b06; max-width: 240px; }
+.pin.actor > button:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.pin.actor > button { transform: translate(-50%, 34px); font-size: 19px; font-weight: 750; color: #fff1dd; text-shadow: 0 0 12px #140b06, 0 0 4px #140b06; max-width: 240px; }
 
 .tip { position: absolute; left: 0; top: 0; max-width: 330px; background: #fbf3e4; color: #1f2312; border-radius: 12px; padding: 12px 15px 13px; font-size: 15px; line-height: 1.4; pointer-events: none; box-shadow: 0 18px 44px -18px #2b170770; }
 .tip header { display: flex; justify-content: space-between; gap: 18px; font-size: 13.5px; color: #1f2312b0; margin-bottom: 5px; }

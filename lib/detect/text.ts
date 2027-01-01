@@ -88,3 +88,9 @@ export function matcher(keywords: string[]): (text: string) => boolean {
     return keys.some((k) => t.includes(` ${k}`));
   };
 }
+
+/** How many different keywords a text contains. Used to pick the example that is most about the story, never to accuse. */
+export function relevance(keywords: string[]): (text: string) => number {
+  const each = keywords.map((k) => matcher([k]));
+  return (text) => each.reduce((n, m) => n + (m(text) ? 1 : 0), 0);
+}

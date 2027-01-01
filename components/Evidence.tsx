@@ -32,6 +32,10 @@ export function Evidence({ root, actor, field, onClose }: { root: Root; actor: A
       {actor.references.length > 0 && <ul>{actor.references.map((r) => <li key={r.url}><a className="link" href={r.url} target="_blank" rel="noreferrer">{r.title}</a><br /><span className="soft">{r.publisher}</span></li>)}</ul>}
       <h4>On this wire</h4>
       <p className="soft" style={{ marginTop: 6 }}>{root.outlets.slice(0, 12).join(", ")}{root.outlets.length > 12 ? ` and ${root.outlets.length - 12} more` : ""}</p>
+      {root.copies.length > 0 && <>
+        <h4>Copied from</h4>
+        <p className="soft" style={{ marginTop: 6 }}>{root.copies.slice(0, 8).join(", ")}{root.copies.length > 8 ? ` and ${root.copies.length - 8} more` : ""}. Being copied does not make a channel part of the network, so these keep their own roots.</p>
+      </>}
     </aside>
   );
 }

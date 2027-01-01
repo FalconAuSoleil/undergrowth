@@ -64,6 +64,8 @@ export interface Root {
   postIds: string[];
   /** Accounts, channels or sites plugged into this box. */
   outlets: string[];
+  /** Channels this box copies from. They are not part of it: being copied is not belonging. */
+  copies: string[];
   actorId: string;
   /** Plain sentence, always built from measured values. */
   evidence: string;
@@ -124,6 +126,8 @@ export interface Field {
   roots: Root[];
   actors: Actor[];
   cleared: Cleared[];
+  /** Who grouped the posts into stories. Keywords are the fallback for prepared cases when no Gemini key is available. */
+  sortedBy: "gemini" | "keywords";
   /** Posts collected, then set aside by Gemini as off topic. */
   dropped: number;
   verdict: Verdict;

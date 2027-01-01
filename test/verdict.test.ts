@@ -26,3 +26,11 @@ it("recognises owners by exact outlet only", () => {
   expect(ownerOf("t.me/rybarFR")?.id).toBe("rybar");
   expect(ownerOf("t.me/rybarFRfans")).toBeNull();
 });
+it("a channel copied by the network is not part of the network", () => {
+  const text = "Le maire annonce que la place sera fermee samedi apres les degats de la nuit, les commercants attendent une aide";
+  const source: Post = { ...mk(1, {})[0], id: "src", platform: "telegram", author: "t.me/a_local_channel", authorIsPublic: true, t: T, text };
+  const copy: Post = { ...source, id: "copy", ...pravda, t: T + 360_000, links: ["t.me/a_local_channel/12"] };
+  const { roots } = findRoots([source, copy]);
+  expect(roots).toHaveLength(1);
+  expect(roots[0]).toMatchObject({ kind: "relay", postIds: ["copy"], outlets: ["france.news-pravda.com"], copies: ["t.me/a_local_channel"], exhibit: ["src", "copy"] });
+});

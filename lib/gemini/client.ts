@@ -18,6 +18,7 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** What to tell a visitor when Gemini says no. Never the raw error: it can carry request details. */
 export function friendly(e: unknown): string {
+  if (!process.env.GEMINI_API_KEY) return "Gemini is not connected on this server yet. You can still open the fields we already grew.";
   const status = (e as { status?: number }).status;
   if (status === 429) return "Gemini is getting too many questions right now. Try again in a minute.";
   if (status === 401 || status === 402 || status === 403) return "Gemini refused the request: the key of this site needs attention.";

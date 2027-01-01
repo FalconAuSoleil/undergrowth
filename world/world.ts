@@ -114,26 +114,7 @@ export class World {
 
   hero() { this.digGoal = 0; this.clear(); this.go({ target: new THREE.Vector3(0, 0.5, 0), az: 0.5, el: 0.17, dist: 24 }); this.drift = true; }
   overview() { this.digGoal = 0; this.clear(); this.go({ target: new THREE.Vector3(0, -0.6, 0), az: this.cam.az, el: 0.42, dist: 33 }); this.drift = true; }
-  underground() { this.digGoal = 1; this.clear(); this.go({ target: new THREE.Vector3(0, -2.7, 0), az: near(this.cam.az, this.clearest()), el: 0.02, dist: 29 }); this.drift = false; }
-
-  /** The side from which boxes and owners hide each other the least. */
-  private clearest(): number {
-    const l = this.plan;
-    if (!l || !l.boxes.length) return this.cam.az;
-    let best = { az: this.cam.az, score: -Infinity };
-    for (let k = 0; k < 120; k++) {
-      const az = (k / 120) * Math.PI * 2;
-      const across = (p: { x: number; z: number }) => Math.cos(az) * p.x - Math.sin(az) * p.z;
-      const room = (list: { x: number; z: number }[]) => {
-        const v = list.map(across).sort((a, b) => a - b);
-        return v.length < 2 ? 4 : Math.min(...v.slice(1).map((q, i) => q - v[i]));
-      };
-      const turn = Math.abs(Math.atan2(Math.sin(az - this.cam.az), Math.cos(az - this.cam.az)));
-      const score = Math.min(room(l.boxes), 3.6) + Math.min(room(l.actors), 4) - turn * 0.12;
-      if (score > best.score) best = { az, score };
-    }
-    return best.az;
-  }
+  underground() { this.digGoal = 1; this.clear(); this.go({ target: new THREE.Vector3(0, -2.7, 0), az: near(this.cam.az, this.plan?.front ?? this.cam.az), el: 0.02, dist: 29 }); this.drift = false; }
 
   private clear() {
     this.uniforms.uRoot.value = -1;
@@ -155,7 +136,7 @@ export class World {
     if (below) {
       const a = l.actors[b.actor];
       this.digGoal = 1;
-      this.go({ target: new THREE.Vector3((b.x + a.x) / 2, -2.6, (b.z + a.z) / 2), az: near(this.cam.az, az), el: 0.0, dist: 20.5 });
+      this.go({ target: new THREE.Vector3((b.x + a.x) / 2, -2.6, (b.z + a.z) / 2), az: near(this.cam.az, l.front), el: 0.0, dist: 20.5 });
     } else {
       this.digGoal = 0;
       this.go({ target: new THREE.Vector3(b.rug.x, b.rug.y, b.rug.z), az: near(this.cam.az, az), el: 0.5, dist: Math.max(8, Math.hypot(b.rug.w, b.rug.d) * 2.1) });
@@ -257,7 +238,7 @@ export class World {
     }
     l.boxes.forEach((b, i) => {
       const p = this.project(b.x, b.y, b.z);
-      out.push({ id: b.root.id, kind: "box", x: p.x, y: p.y, visible: p.ok && this.dig > 0.75 && (only < 0 || only === i) });
+      out.push({ id: b.root.id, kind: "box", x: p.x, y: p.y, visible: p.ok && this.dig > 0.75 && only === i });
     });
     l.actors.forEach((a, i) => {
       const p = this.project(a.x, a.y - 0.1, a.z);

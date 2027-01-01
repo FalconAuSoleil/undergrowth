@@ -3,23 +3,137 @@
   "plan": {
     "topic": "Anger at the price of tickets for the 2026 FIFA World Cup",
     "title": "World Cup ticket prices",
-    "languages": ["en", "es", "fr", "de"],
-    "queries": [
-      { "lang": "en", "q": "world cup tickets" },
-      { "lang": "en", "q": "fifa ticket prices" },
-      { "lang": "en", "q": "world cup dynamic pricing" },
-      { "lang": "es", "q": "entradas mundial" },
-      { "lang": "fr", "q": "billets coupe du monde" },
-      { "lang": "de", "q": "wm tickets" }
+    "languages": [
+      "en",
+      "es",
+      "fr",
+      "de"
     ],
-    "hashtags": ["worldcup2026", "fifa", "worldcup"],
-    "keywords": ["ticket", "entrada", "billet", "karten", "dynamic pricing", "prix des places", "boleto"],
+    "queries": [
+      {
+        "lang": "en",
+        "q": "world cup tickets"
+      },
+      {
+        "lang": "en",
+        "q": "fifa ticket prices"
+      },
+      {
+        "lang": "en",
+        "q": "world cup dynamic pricing"
+      },
+      {
+        "lang": "es",
+        "q": "entradas mundial"
+      },
+      {
+        "lang": "fr",
+        "q": "billets coupe du monde"
+      },
+      {
+        "lang": "de",
+        "q": "wm tickets"
+      }
+    ],
+    "hashtags": [
+      "worldcup2026",
+      "fifa",
+      "worldcup"
+    ],
+    "keywords": [
+      "ticket",
+      "entrada",
+      "billet",
+      "karten",
+      "dynamic pricing",
+      "prix des places",
+      "boleto"
+    ],
     "from": "2026-05-25T00:00:00Z",
     "to": "2026-06-15T00:00:00Z",
     "context": "Fans in many countries complained about the price of tickets in the weeks before the 2026 World Cup in the United States, Canada and Mexico. FIFA used dynamic pricing, where the price moves with demand."
   },
-  "telegramTerms": ["ticket", "Mondial"],
-  "watch": ["en", "fr"],
-  "editions": ["usa"],
-  "blueskyBudget": 1500
+  "telegramTerms": [
+    "ticket",
+    "Mondial"
+  ],
+  "watch": [
+    "en",
+    "fr"
+  ],
+  "editions": [
+    "usa"
+  ],
+  "blueskyBudget": 1500,
+  "byKeyword": {
+    "elsewhere": [],
+    "here": [],
+    "stories": [
+      {
+        "title": "Dynamic pricing",
+        "keywords": [
+          "dynamic pricing",
+          "dynamic",
+          "dinamic",
+          "dynamique"
+        ]
+      },
+      {
+        "title": "Resale and touts",
+        "keywords": [
+          "resale",
+          "resell",
+          "scalp",
+          "tout",
+          "revent",
+          "revente",
+          "stubhub",
+          "schwarzmarkt"
+        ]
+      },
+      {
+        "title": "Empty seats",
+        "keywords": [
+          "empty",
+          "unsold",
+          "vacio",
+          "vide",
+          "half full",
+          "slow sales",
+          "demand"
+        ]
+      },
+      {
+        "title": "Visas and the border",
+        "keywords": [
+          "visa",
+          "border",
+          "ice",
+          "immigration",
+          "travel ban",
+          "tourist"
+        ]
+      },
+      {
+        "title": "Priced out",
+        "keywords": [
+          "expensive",
+          "afford",
+          "price",
+          "cost",
+          "precio",
+          "prix",
+          "caro",
+          "cher",
+          "teuer",
+          "preis",
+          "$"
+        ]
+      },
+      {
+        "title": "Everything else about tickets",
+        "keywords": []
+      }
+    ]
+  }
 }

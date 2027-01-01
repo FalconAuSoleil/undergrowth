@@ -42,6 +42,8 @@ export interface Layout {
   boxes: Box[];
   actors: ActorSpot[];
   stories: { id: string; title: string; count: number; x: number; y: number; z: number }[];
+  /** Angle from which the wiring is clearest. */
+  front: number;
 }
 
 /** Rolling ground. Mirrored in GLSL by HEIGHT_GLSL: keep both in step. */
@@ -163,22 +165,24 @@ export function layout(field: Field): Layout {
     (p.platform === "press" ? pressSpots : wild).push(spot(p, g.x, g.z, rnd() * Math.PI * 2));
   });
 
+  // Underground reads like a wiring diagram: seen from `front`, boxes and owners stand side by side and never hide each other.
   const actorIds = [...new Set(field.roots.map((r) => r.actorId))];
+  const front = facing(rugs);
+  const ux = Math.cos(front);
+  const uz = -Math.sin(front);
+  const across = (p: { x: number; z: number }) => p.x * ux + p.z * uz;
+  const along = (p: { x: number; z: number }) => p.x * Math.sin(front) + p.z * Math.cos(front);
+  const put = (u: number, v: number) => ({ x: u * ux + v * Math.sin(front), z: u * uz + v * Math.cos(front) });
+  const meanOf = (id: string) => { const m = field.roots.flatMap((r, k) => (r.actorId === id ? [across(rugs[k])] : [])); return m.reduce((s, v) => s + v, 0) / m.length; };
+  const actorU = line(actorIds.map((id) => meanOf(id) * 0.5), Math.min(3.7, 11 / Math.max(1, actorIds.length - 1)));
   const actors = actorIds.map((id, i): ActorSpot => {
-    const mine = field.roots.map((r, k) => ({ r, k })).filter((o) => o.r.actorId === id);
-    const cx = mine.reduce((s, o) => s + rugs[o.k].x, 0) / mine.length;
-    const cz = mine.reduce((s, o) => s + rugs[o.k].z, 0) / mine.length;
     const known = field.actors.find((a) => a.id === id)?.attribution === "documented";
-    const spin = (i / Math.max(1, actorIds.length)) * Math.PI * 2 + 0.6;
-    return { id, x: cx * 0.3 + Math.cos(spin) * 1.7, z: cz * 0.25 + Math.sin(spin) * 0.9, y: known ? -5.3 - (i % 2) * 0.5 : -4.9, known };
+    return { id, ...put(actorU[i], 0.4), y: known ? -5.2 : -4.7, known };
   });
-  spread(actors, 3.6);
-  const boxes = field.roots.map((root, i): Box => {
-    const actor = actorIds.indexOf(root.actorId);
-    const a = actors[actor];
-    return { root, actor, rug: rugs[i], x: rugs[i].x * 0.62 + a.x * 0.2, z: rugs[i].z * 0.62 + a.z * 0.2, y: -2.5 - (i % 3) * 0.35 };
-  });
-  spread(boxes, 2.9);
+  // Boxes of the same owner stay together, so wires do not cross.
+  const wish = field.roots.map((r, i) => actorU[actorIds.indexOf(r.actorId)] * 0.8 + across(rugs[i]) * 0.25);
+  const boxU = line(wish, Math.min(2.5, 14 / Math.max(1, field.roots.length - 1)));
+  const boxes = field.roots.map((root, i): Box => ({ root, actor: actorIds.indexOf(root.actorId), rug: rugs[i], ...put(boxU[i], along(rugs[i]) * 0.3), y: -2.5 }));
 
   const stories = field.stories.map((s, i) => {
     const mine = [...wild, ...pressSpots].filter((w) => w.story === i);
@@ -186,22 +190,27 @@ export function layout(field: Field): Layout {
     const az = mine.reduce((v, w) => v + w.z, 0) / (mine.length || 1);
     return { id: s.id, title: s.title, count: s.postIds.length, x: ax, z: az, y: height(ax, az) + 1.1 };
   });
-  return { wild, press: pressSpots, tiles, tile, spacing, boxes, actors, stories };
+  return { wild, press: pressSpots, tiles, tile, spacing, boxes, actors, stories, front };
 }
 
-/** Pushes things apart until labels have room. */
-function spread(items: { x: number; z: number }[], gap: number) {
-  for (let it = 0; it < 60; it++)
-    for (let i = 0; i < items.length; i++)
-      for (let j = i + 1; j < items.length; j++) {
-        const dx = items[j].x - items[i].x || 0.01 * (i + 1);
-        const dz = items[j].z - items[i].z || 0.01 * (j + 1);
-        const d = Math.hypot(dx, dz);
-        if (d >= gap) continue;
-        const push = (gap - d) / 2 / d;
-        items[i].x -= dx * push;
-        items[i].z -= dz * push;
-        items[j].x += dx * push;
-        items[j].z += dz * push;
-      }
+/** The direction from which the rugs look the furthest apart. */
+function facing(rugs: { x: number; z: number }[]): number {
+  let best = { az: 0.5, room: -1 };
+  for (let k = 0; k < 90; k++) {
+    const az = (k / 90) * Math.PI * 2;
+    const v = rugs.map((r) => r.x * Math.cos(az) - r.z * Math.sin(az)).sort((a, b) => a - b);
+    const room = v.length < 2 ? 0 : Math.min(...v.slice(1).map((q, i) => q - v[i]));
+    if (room > best.room + 1e-6) best = { az, room };
+  }
+  return best.az;
+}
+
+/** Keeps the order of the wished positions, guarantees a gap, and centres the row. */
+function line(wish: number[], gap: number): number[] {
+  const order = wish.map((u, i) => ({ u, i })).sort((a, b) => a.u - b.u);
+  for (let k = 1; k < order.length; k++) order[k].u = Math.max(order[k].u, order[k - 1].u + gap);
+  const mid = order.length ? (order[0].u + order[order.length - 1].u) / 2 : 0;
+  const out = new Array<number>(wish.length);
+  for (const o of order) out[o.i] = o.u - mid;
+  return out;
 }

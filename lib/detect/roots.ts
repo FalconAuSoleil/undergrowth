@@ -34,7 +34,6 @@ export function ownerOf(author: string): Entry | null {
 
 const isWatched = (author: string) => author.startsWith("t.me/") && WATCHED.has(author.slice(5).toLowerCase());
 
-
 const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 
 export interface Relay {
@@ -60,8 +59,15 @@ export function findRelays(posts: Post[]): Relay[] {
   return [...best.values()];
 }
 
+/** The pair to put on the card: among the typical or faster ones, the one most about the story. */
+function example<T>(list: T[], first: (x: T) => Post, gap: (x: T) => number, about: (text: string) => number): T | undefined {
+  if (!list.length) return undefined;
+  const typical = median(list.map(gap));
+  return list.filter((x) => gap(x) <= typical).sort((a, b) => about(first(b).text) - about(first(a).text) || gap(a) - gap(b))[0];
+}
+
 /** Turns measurements into junction boxes. A post belongs to one box only, the strongest evidence first. */
-export function findRoots(posts: Post[], reaction: Reaction = REACTION): { roots: Root[]; actors: Actor[]; tested: number } {
+export function findRoots(posts: Post[], reaction: Reaction = REACTION, about: (text: string) => number = () => 0): { roots: Root[]; actors: Actor[]; tested: number } {
   const { groups, tested } = findSync(posts, reaction);
   const relays = findRelays(posts);
   const relayed = new Map<string, number>();
@@ -80,13 +86,14 @@ export function findRoots(posts: Post[], reaction: Reaction = REACTION): { roots
     const id = `sync-${roots.length + 1}`;
     const hits = g.links.flatMap((l) => l.hits);
     const gaps = hits.map((h) => h.gap);
-    const show = [...hits].sort((a, b) => a.gap - b.gap || b.x.text.length - a.x.text.length)[0];
+    const show = example(hits, (h) => h.x, (h) => h.gap, about)!;
     const repeats = new Set(hits.map((h) => h.x.id)).size;
     roots.push({
       id,
       kind: "sync",
       postIds: claim(g.posts),
       outlets: g.outlets,
+      copies: [],
       actorId: actorFor(g, id, relayed, documented, actors),
       evidence:
         `${g.outlets.length} ${g.posts[0].platform === "site" ? "sites" : g.posts[0].authorIsPublic ? "channels" : "accounts"} published the same words ${times(repeats)}, ` +
@@ -107,13 +114,14 @@ export function findRoots(posts: Post[], reaction: Reaction = REACTION): { roots
     const e = ENTRIES.find((x) => x.id === entryId)!;
     const mine = relays.filter((r) => list.includes(r.copy));
     const outlets = [...new Set(list.map((p) => p.author))].sort();
-    const show = [...mine].sort((a, b) => a.gap - b.gap)[0];
+    const show = example(mine, (r) => r.source, (r) => r.gap, about);
     roots.push({
       id: `${e.id}-own`,
       kind: mine.length ? "relay" : e.kind === "state" ? "state" : "network",
-      // The copied channel posts hang on the same wire as their copies.
-      postIds: claim([...list, ...mine.map((r) => r.source)]),
-      outlets: [...new Set([...outlets, ...mine.map((r) => r.source.author)])],
+      // Only the copies hang on this wire. A copied channel keeps its own roots, unless it is documented itself.
+      postIds: claim(list),
+      outlets,
+      copies: [...new Set(mine.map((r) => r.source.author))].filter((a) => ownerOf(a)?.id !== e.id).sort(),
       actorId: documented(e),
       evidence: mine.length
         ? `${mine.length} ${mine.length === 1 ? "article is a copy" : "articles are copies"} of Telegram posts they name as their source. Half of them went up within ${duration(median(mine.map((r) => r.gap)))}.`

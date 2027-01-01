@@ -75,5 +75,118 @@
     "francais",
     "france"
   ],
-  "blueskyBudget": 1600
+  "blueskyBudget": 1600,
+  "byKeyword": {
+    "elsewhere": [
+      "soudan",
+      "darfour",
+      "cameroun",
+      "burkina",
+      "madrid",
+      "espagne",
+      "milan",
+      "ital",
+      "maurice",
+      "mali",
+      "venezuela",
+      "iran",
+      "serbie",
+      "georgie",
+      "sudan",
+      "spain",
+      "italy",
+      "nepal",
+      "bangladesh",
+      "argentin",
+      "bolivi"
+    ],
+    "here": [
+      "franc",
+      "paris",
+      "macron",
+      "lyon",
+      "marseille",
+      "toulouse",
+      "nantes",
+      "rennes",
+      "bordeaux",
+      "strasbourg",
+      "montpellier",
+      "lille",
+      "nice",
+      "limoges",
+      "grenoble",
+      "17 octobre",
+      "24 octobre"
+    ],
+    "stories": [
+      {
+        "title": "Police and protesters",
+        "keywords": [
+          "polic",
+          "crs",
+          "bac",
+          "lbd",
+          "flic",
+          "gendarm",
+          "interpell",
+          "tear gas",
+          "brav"
+        ]
+      },
+      {
+        "title": "Looting and fires",
+        "keywords": [
+          "pill",
+          "casseur",
+          "emeut",
+          "incend",
+          "loot",
+          "burn",
+          "fire",
+          "barricad"
+        ]
+      },
+      {
+        "title": "Macron and the government",
+        "keywords": [
+          "macron",
+          "president",
+          "gouvernement",
+          "ministre",
+          "dissolution",
+          "demission",
+          "government"
+        ]
+      },
+      {
+        "title": "Pay, prices and strikes",
+        "keywords": [
+          "grev",
+          "salair",
+          "prix",
+          "retrait",
+          "budget",
+          "strike",
+          "wage",
+          "price",
+          "syndicat",
+          "cgt"
+        ]
+      },
+      {
+        "title": "Seen from abroad",
+        "keywords": [
+          "riot",
+          "protest",
+          "french",
+          "unrest"
+        ]
+      },
+      {
+        "title": "The marches",
+        "keywords": []
+      }
+    ]
+  }
 }

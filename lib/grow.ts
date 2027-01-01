@@ -1,6 +1,6 @@
 import watchlist from "../data/watchlist.json" with { type: "json" };
 import { findRoots } from "./detect/roots";
-import { matcher } from "./detect/text";
+import { matcher, relevance } from "./detect/text";
 import { judge } from "./detect/verdict";
 import { challenge } from "./gemini/skeptic";
 import { Refusal, scout } from "./gemini/scout";
@@ -9,13 +9,24 @@ import { bluesky } from "./sources/bluesky";
 import { mastodon } from "./sources/mastodon";
 import { pravdaNow } from "./sources/pravda";
 import { press } from "./sources/press";
+import { maskHandles } from "./sources/privacy";
 import { telegram } from "./sources/telegram";
 import type { Field, GrowEvent, Plan, Platform, Post } from "./types";
 
-/** Long texts are needed to compare, not to display. Private posts are shown as a short excerpt. */
+const MINUTE = 60_000;
+
+/**
+ * What leaves the server. Long texts are needed to compare, not to display.
+ * A private person's post is a short excerpt, without handles, without the age of the account,
+ * and with its time rounded to the minute unless that time is the evidence.
+ */
 export const trim = (posts: Post[], roots: Field["roots"]): Post[] => {
   const wired = new Set(roots.flatMap((r) => r.postIds));
-  return posts.map((p) => ({ ...p, links: [], text: p.text.slice(0, wired.has(p.id) ? 600 : p.authorIsPublic ? 300 : 240) }));
+  return posts.map((p) => {
+    const held = wired.has(p.id);
+    if (p.authorIsPublic) return { ...p, links: [], text: p.text.slice(0, held ? 600 : 300) };
+    return { ...p, links: [], authorSince: null, url: null, t: held ? p.t : Math.floor(p.t / MINUTE) * MINUTE, text: maskHandles(p.text).slice(0, held ? 600 : 240) };
+  });
 };
 
 /** From collected posts to a finished field. Shared by the live route and by the prepared cases. */
@@ -24,7 +35,7 @@ export async function finish(slug: string, plan: Plan, collected: Post[], covera
   say(`Gemini is reading ${posts.length.toLocaleString("en-US")} posts.`);
   const { stories, kept, dropped } = await sortPosts(plan, posts);
   say("Looking for posts that move as one.");
-  const found = findRoots(kept);
+  const found = findRoots(kept, undefined, relevance(plan.keywords));
   const open = found.roots.filter((r) => r.kind === "sync").length;
   if (open) say("Gemini is looking for an innocent explanation.");
   // If the challenge cannot run, nothing unproven is shown: silence must not count as guilt.
@@ -33,7 +44,7 @@ export async function finish(slug: string, plan: Plan, collected: Post[], covera
     cleared: [],
   }));
   const actors = found.actors.filter((a) => roots.some((r) => r.actorId === a.id));
-  return { slug, plan, collectedAt: Date.now(), posts: trim(kept, roots), stories, roots, actors, cleared, dropped, verdict: judge(kept, roots, actors), coverage };
+  return { slug, plan, collectedAt: Date.now(), posts: trim(kept, roots), stories, roots, actors, cleared, sortedBy: "gemini", dropped, verdict: judge(kept, roots, actors), coverage };
 }
 
 export async function* grow(request: string): AsyncGenerator<GrowEvent> {

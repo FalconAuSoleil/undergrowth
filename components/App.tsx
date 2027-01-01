@@ -204,7 +204,11 @@ export function App({ cases }: { cases: CaseCard[] }) {
         ))}
         {field && scene === "under" && field.actors.map((a) => (
           <div key={a.id} className="pin actor off" data-pin={a.id}>
-            <div>{a.name}<small>{a.attribution === "documented" ? `${a.country} · documented` : a.attribution === "behaviour" ? "Operator not proven" : "Nobody has documented who"}</small></div>
+            <button onClick={() => { const r = [...field.roots].filter((x) => x.actorId === a.id).sort((x, y) => y.postIds.length - x.postIds.length)[0]; if (r) showRoot(r.id); }}>
+              {a.name}
+              <small>{a.attribution === "documented" ? `${a.country} · documented` : a.attribution === "behaviour" ? "Operator not proven" : "Nobody has documented who"}</small>
+              <small>{n(field.roots.filter((r) => r.actorId === a.id).reduce((v, r) => v + r.postIds.length, 0))} posts</small>
+            </button>
           </div>
         ))}
       </div>
