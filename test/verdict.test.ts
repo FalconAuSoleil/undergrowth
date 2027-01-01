@@ -9,17 +9,18 @@ const mk = (n: number, o: Partial<Post>): Post[] =>
 const verdict = (posts: Post[]) => { const { roots, actors } = findRoots(posts); return judge(posts, roots, actors); };
 const pravda = { platform: "site" as const, author: "france.news-pravda.com", authorIsPublic: true };
 
-it("a network that also covers the story does not make the story fake", () => {
-  expect(verdict([...mk(400, {}), ...mk(11, pravda)]).kind).toBe("wild");
+it("a publisher that also covers the story does not change the result", () => {
+  expect(verdict([...mk(400, {}), ...mk(11, pravda)]).kind).toBe("separate");
 });
-it("a visible layer on top of a real movement is said to be a layer", () => {
+it("when a visible part is connected, we say so, and we say what it does not mean", () => {
   const v = verdict([...mk(400, {}), ...mk(60, pravda)]);
-  expect(v.kind).toBe("overlaid");
-  expect(v.sentence).toContain("Pravda network");
+  expect(v.kind).toBe("mixed");
+  expect(v.sentence).toContain("does not make them fake");
+  expect(`${v.headline} ${v.sentence}`).not.toMatch(/pravda|russia/i);
 });
-it("mostly wired, mostly planted", () => expect(verdict([...mk(40, {}), ...mk(60, pravda)]).kind).toBe("planted"));
+it("mostly connected", () => expect(verdict([...mk(40, {}), ...mk(60, pravda)]).kind).toBe("connected"));
 it("refuses to judge a handful of posts", () => expect(verdict(mk(20, {})).kind).toBe("thin"));
-it("press never counts as grass", () => expect(verdict([...mk(50, {}), ...mk(30, { platform: "press", author: "lemonde.fr", authorIsPublic: true })])).toMatchObject({ wild: 50, press: 30 }));
+it("news articles are counted apart", () => expect(verdict([...mk(50, {}), ...mk(30, { platform: "press", author: "lemonde.fr", authorIsPublic: true })])).toMatchObject({ separate: 50, press: 30 }));
 it("recognises owners by exact outlet only", () => {
   expect(ownerOf("francais.news-pravda.com")?.id).toBe("pravda");
   expect(ownerOf("not-news-pravda.com")).toBeNull();

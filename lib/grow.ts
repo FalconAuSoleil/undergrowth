@@ -1,6 +1,7 @@
 import watchlist from "../data/watchlist.json" with { type: "json" };
 import { findRoots } from "./detect/roots";
 import { matcher, relevance } from "./detect/text";
+import { measureReach } from "./detect/reach";
 import { judge } from "./detect/verdict";
 import { challenge } from "./gemini/skeptic";
 import { Refusal, scout } from "./gemini/scout";
@@ -25,7 +26,7 @@ export const trim = (posts: Post[], roots: Field["roots"]): Post[] => {
   return posts.map((p) => {
     const held = wired.has(p.id);
     if (p.authorIsPublic) return { ...p, links: [], text: p.text.slice(0, held ? 600 : 300) };
-    return { ...p, links: [], authorSince: null, url: null, t: held ? p.t : Math.floor(p.t / MINUTE) * MINUTE, text: maskHandles(p.text).slice(0, held ? 600 : 240) };
+    return { ...p, links: [], authorSince: null, url: null, seen: undefined, t: held ? p.t : Math.floor(p.t / MINUTE) * MINUTE, text: maskHandles(p.text).slice(0, held ? 600 : 240) };
   });
 };
 
@@ -34,17 +35,19 @@ export async function finish(slug: string, plan: Plan, collected: Post[], covera
   const posts = [...collected].sort((a, b) => a.t - b.t);
   say(`Gemini is reading ${posts.length.toLocaleString("en-US")} posts.`);
   const { stories, kept, dropped } = await sortPosts(plan, posts);
-  say("Looking for posts that move as one.");
+  say("Looking for posts that share the same text.");
   const found = findRoots(kept, undefined, relevance(plan.keywords));
   const open = found.roots.filter((r) => r.kind === "sync").length;
-  if (open) say("Gemini is looking for an innocent explanation.");
+  if (open) say("Gemini is looking for a normal reason.");
   // If the challenge cannot run, nothing unproven is shown: silence must not count as guilt.
-  const { roots, cleared } = await challenge(found.roots, found.actors, kept).catch(() => ({
+  const checked = await challenge(found.roots, found.actors, kept).catch(() => ({
     roots: found.roots.filter((r) => found.actors.find((a) => a.id === r.actorId)?.attribution === "documented"),
     cleared: [],
   }));
+  const { cleared } = checked;
+  const { roots, reach } = measureReach(kept, checked.roots);
   const actors = found.actors.filter((a) => roots.some((r) => r.actorId === a.id));
-  return { slug, plan, collectedAt: Date.now(), posts: trim(kept, roots), stories, roots, actors, cleared, sortedBy: "gemini", dropped, verdict: judge(kept, roots, actors), coverage };
+  return { slug, plan, collectedAt: Date.now(), posts: trim(kept, roots), stories, roots, actors, cleared, sortedBy: "gemini", dropped, reach, verdict: judge(kept, roots, actors), coverage };
 }
 
 export async function* grow(request: string): AsyncGenerator<GrowEvent> {
@@ -72,10 +75,10 @@ export async function* grow(request: string): AsyncGenerator<GrowEvent> {
       step("bluesky", "Bluesky", bluesky(plan.queries, from, to, 1300)),
       step("mastodon", "Mastodon", mastodon(plan.hashtags, from, to)),
       step("press", "News articles", press(plan.queries, from, to)),
-      step("telegram", "Telegram watchlist", telegram(channels, channelTerms, from, to, 2).then((l) => l.filter((p) => onTopic(p.text)))),
-      step("site", "Pravda sites, latest articles", to > Date.now() - 2 * 86_400_000 ? pravdaNow(plan.languages, onTopic, from, to) : Promise.resolve([])),
+      step("telegram", "Telegram channels", telegram(channels, channelTerms, from, to, 2).then((l) => l.filter((p) => onTopic(p.text)))),
+      step("site", "Pravda websites, latest articles", to > Date.now() - 2 * 86_400_000 ? pravdaNow(plan.languages, onTopic, from, to) : Promise.resolve([])),
     ])).flat();
-    if (all.length < 12) throw new Refusal("We found almost nothing public about that. Try other words, or a bigger story.");
+    if (all.length < 12) throw new Refusal("We found very few public posts about that. Try other words, or a bigger story.");
     push({ type: "field", field: await finish(`live-${Date.now().toString(36)}`, plan, all, coverage, say) });
   })();
 

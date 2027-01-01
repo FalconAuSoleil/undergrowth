@@ -9,7 +9,6 @@ import { type Reaction, REACTION } from "./luck";
 interface Entry {
   id: string;
   name: string;
-  country: string;
   kind: string;
   note: string;
   domains: string[];
@@ -78,7 +77,7 @@ export function findRoots(posts: Post[], reaction: Reaction = REACTION, about: (
   const taken = new Set<string>();
   const claim = (list: Post[]) => list.filter((p) => !taken.has(p.id) && taken.add(p.id)).map((p) => p.id);
   const documented = (e: Entry): string => {
-    actors.set(e.id, { id: e.id, name: e.name, country: e.country, attribution: "documented", note: e.note, references: e.references });
+    actors.set(e.id, { id: e.id, name: e.name, attribution: "documented", note: e.note, references: e.references });
     return e.id;
   };
 
@@ -96,12 +95,13 @@ export function findRoots(posts: Post[], reaction: Reaction = REACTION, about: (
       copies: [],
       actorId: actorFor(g, id, relayed, documented, actors),
       evidence:
-        `${g.outlets.length} ${g.posts[0].platform === "site" ? "sites" : g.posts[0].authorIsPublic ? "channels" : "accounts"} published the same words ${times(repeats)}, ` +
-        (median(gaps) < 1 ? "within the same second." : `typically ${duration(median(gaps))} apart.`),
+        `${g.outlets.length} ${g.posts[0].platform === "site" ? "websites" : g.posts[0].authorIsPublic ? "channels" : "accounts"} posted the same text ${times(repeats)}, ` +
+        (median(gaps) < 1 ? "in the same second." : `usually ${duration(median(gaps))} apart.`),
       gapSeconds: Math.round(median(gaps)),
       repeats,
       luck: Math.min(...g.links.map((l) => l.luck)),
       exhibit: [show.x.id, show.y.id],
+      reach: { views: null, viewed: 0, linkedBy: 0 },
     });
   }
 
@@ -124,12 +124,13 @@ export function findRoots(posts: Post[], reaction: Reaction = REACTION, about: (
       copies: [...new Set(mine.map((r) => r.source.author))].filter((a) => ownerOf(a)?.id !== e.id).sort(),
       actorId: documented(e),
       evidence: mine.length
-        ? `${mine.length} ${mine.length === 1 ? "article is a copy" : "articles are copies"} of Telegram posts they name as their source. Half of them went up within ${duration(median(mine.map((r) => r.gap)))}.`
-        : `${list.length} ${list.length === 1 ? "post comes" : "posts come"} straight from ${e.name}.`,
+        ? `${mine.length} ${mine.length === 1 ? "article repeats a Telegram post and links to it" : "articles repeat Telegram posts and link to them"}. Half were online within ${duration(median(mine.map((r) => r.gap)))}.`
+        : `${list.length} ${list.length === 1 ? "post was" : "posts were"} published by ${outlets.length === 1 ? outlets[0] : `${outlets.length} outlets of the same publisher`}.`,
       gapSeconds: mine.length ? Math.round(median(mine.map((r) => r.gap))) : null,
       repeats: mine.length,
       luck: null,
       exhibit: show ? [show.source.id, show.copy.id] : null,
+      reach: { views: null, viewed: 0, linkedBy: 0 },
     });
   }
   return { roots: roots.filter((r) => r.postIds.length > 0), actors: [...actors.values()], tested };
@@ -145,22 +146,20 @@ function actorFor(g: SyncGroup, id: string, relayed: Map<string, number>, docume
     const known = owners.find(Boolean);
     actors.set(`near-${id}`, {
       id: `near-${id}`,
-      name: "Feeds the Pravda network",
-      country: null,
+      name: "Channels that are often reposted",
       attribution: "behaviour",
       note:
-        `${fed.length ? `${fed.join(", ")} ${fed.length === 1 ? "is" : "are"} regularly republished by the Pravda network.` : `It moves together with ${known!.name}.`} ` +
-        "That shows where these posts travel, not who runs the channels.",
+        (fed.length ? `The Pravda websites often repost ${fed.join(", ")}.` : `These posts appear together with posts from ${known!.name}.`) +
+        " We do not know who runs the channels.",
       references: [CHECKFIRST],
     });
     return `near-${id}`;
   }
   actors.set(`unknown-${id}`, {
     id: `unknown-${id}`,
-    name: "Unknown hand",
-    country: null,
+    name: "Accounts with the same text",
     attribution: "unknown",
-    note: "These accounts act together, but nothing public says who runs them. It can be one person with several accounts, a tool, or an organised group.",
+    note: "We do not know who runs these accounts. It can be a club, a shared tool, or one person with several accounts.",
     references: [],
   });
   return `unknown-${id}`;

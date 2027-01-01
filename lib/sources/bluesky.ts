@@ -8,6 +8,9 @@ interface BskyPost {
   record: { text?: string; createdAt: string; langs?: string[]; facets?: { features?: { uri?: string }[] }[] };
   embed?: { external?: { uri?: string } };
   indexedAt: string;
+  likeCount?: number;
+  repostCount?: number;
+  quoteCount?: number;
 }
 
 const iso = (t: number) => new Date(t).toISOString();
@@ -54,6 +57,7 @@ export async function bluesky(queries: { lang: string; q: string }[], from: numb
       links: [...new Set([...facetLinks, ...(card ? [card] : [])].map(canonical).filter((x): x is string => !!x).concat(linksIn(text)))],
       authorSince: b.author.createdAt ? Date.parse(b.author.createdAt) : null,
       declaredBot: (b.author.labels ?? []).some((l) => l.val === "bot" || l.val === "automated"),
+      seen: { reactions: (b.likeCount ?? 0) + (b.repostCount ?? 0) + (b.quoteCount ?? 0) },
     });
   }
   return out;

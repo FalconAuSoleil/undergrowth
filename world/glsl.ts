@@ -1,4 +1,4 @@
-import { HEIGHT_GLSL } from "./layout";
+import { HEIGHT_GLSL, MAP_SPAN } from "./layout";
 
 export const COMMON = /* glsl */ `
 uniform float uTime;
@@ -7,6 +7,7 @@ uniform float uDig;
 uniform vec3 uSun;
 uniform float uHover;
 uniform float uFocus;
+uniform sampler2D uMap;
 ${HEIGHT_GLSL}
 float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
 float noise(vec2 p){
@@ -22,11 +23,19 @@ float noise3(vec3 p){
   float b = mix(mix(hash(i.xy+n), hash(i.xy+n+vec2(1,0)), f.x), mix(hash(i.xy+n+vec2(0,1)), hash(i.xy+n+vec2(1,1)), f.x), f.y);
   return mix(a, b, f.z);
 }
+/* r = footpath, g = flower bed. */
+vec4 mapAt(vec2 p){ return texture2D(uMap, p/${MAP_SPAN.toFixed(3)}+.5); }
 /* Shadows of clouds drifting over the meadow. */
-float clouds(vec2 p){ return smoothstep(.35, .7, fbm(p*.16 + vec2(uTime*.035, uTime*.02))); }
+float clouds(vec2 p){ return smoothstep(.38, .72, fbm(p*.15 + vec2(uTime*.035, uTime*.02))); }
 /* Gusts: a real wind, different everywhere. */
 vec2 wind(vec2 p){
   float g = fbm(p*.28 - vec2(uTime*.42, uTime*.25));
   float f = sin(uTime*2.1 + p.x*1.7 + p.y*1.1)*.5+.5;
-  return vec2(.85,.52) * (g*g*1.5 + f*.12*g);
-}`;
+  return vec2(.85,.52) * (g*g*1.35 + f*.12*g);
+}
+/* Night falls when we go underground: same scene, moonlight. */
+vec3 moonlit(vec3 c){ float l = dot(c, vec3(.3,.55,.15)); return mix(c, mix(vec3(l), c, .35)*vec3(.20,.34,.50), uDig); }`;
+
+/** One warm colour per publisher. The order is arbitrary and means nothing. */
+export const TINTS: [number, number, number][] = [[1.0, 0.2, 0.12], [1.0, 0.56, 0.05], [0.86, 0.16, 0.46], [0.5, 0.2, 0.78], [1.0, 0.42, 0.3], [0.95, 0.8, 0.55]];
+export const tint = (i: number) => TINTS[i % TINTS.length];

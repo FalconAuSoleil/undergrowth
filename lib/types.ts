@@ -22,6 +22,8 @@ export interface Post {
   authorSince: number | null;
   /** The account says it is automated. */
   declaredBot: boolean;
+  /** Public counters, as the platform shows them. Only ever published as totals for private people. */
+  seen?: { views?: number; reactions?: number };
 }
 
 export type RootKind =
@@ -35,11 +37,11 @@ export type RootKind =
   | "state";
 
 export type Attribution =
-  /** A named public body or research group documented this actor. */
+  /** A named public body or research group described this publisher. */
   | "documented"
-  /** Not on any list, but moves together with a documented actor. */
+  /** Not on any list, but its posts are often reposted by a described publisher. */
   | "behaviour"
-  /** Coordinated, and we do not know by whom. */
+  /** Connected, and nothing public says who runs the accounts. */
   | "unknown";
 
 export interface Reference {
@@ -51,7 +53,6 @@ export interface Reference {
 export interface Actor {
   id: string;
   name: string;
-  country: string | null;
   attribution: Attribution;
   note: string;
   references: Reference[];
@@ -77,6 +78,8 @@ export interface Root {
   luck: number | null;
   /** Two posts to put side by side. */
   exhibit: [string, string] | null;
+  /** Public numbers only. views is null when the outlet publishes none. */
+  reach: { views: number | null; viewed: number; linkedBy: number };
 }
 
 export interface Story {
@@ -93,14 +96,16 @@ export interface Cleared {
   explanation: string;
 }
 
-export type VerdictKind = "wild" | "overlaid" | "planted" | "thin";
+export type VerdictKind = "separate" | "mixed" | "connected" | "thin";
 
 export interface Verdict {
   kind: VerdictKind;
   headline: string;
   sentence: string;
-  wild: number;
-  planted: number;
+  /** Posts with no link that we could find to any other. */
+  separate: number;
+  /** Posts that share a text or a publisher with others. Connected does not mean fake. */
+  connected: number;
   press: number;
 }
 
@@ -130,6 +135,8 @@ export interface Field {
   sortedBy: "gemini" | "keywords";
   /** Posts collected, then set aside by Gemini as off topic. */
   dropped: number;
+  /** Personal posts read, and the likes and reposts they got together. */
+  reach: { people: number; reactions: number | null };
   verdict: Verdict;
   /** What we searched, so the reader knows what is missing. */
   coverage: { platform: Platform; label: string; posts: number; ok: boolean }[];

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Actor, Cleared, Post, Root } from "../types";
 import { words } from "../detect/text";
-import { askJson, DATA_RULE, THINKER } from "./client";
+import { askJson, DATA_RULE, PLAIN, THINKER } from "./client";
 
 const Ruling = z.object({
   rulings: z.array(z.object({
@@ -28,7 +28,7 @@ export async function challenge(roots: Root[], actors: Actor[], posts: Post[]): 
     thinking: "medium",
     system: `A detector found accounts that publish identical words at a speed ordinary people do not reach. Your only job is to look for an innocent explanation. ${DATA_RULE}
 People legitimately paste the same words when they sign a petition, join a campaign that hands out a text, quote a lyric, a prayer or a famous line, share a game score, an official statement, an event or a job listing.
-innocent is true only when the text itself shows such a reason. Sharing an opinion, a rumour or news in identical words is not an innocent reason. When you are not sure, innocent is false and reason is none.`,
+innocent is true only when the text itself shows such a reason. Sharing an opinion, a rumour or news in identical words is not an innocent reason. When you are not sure, innocent is false and reason is none. ${PLAIN}`,
     input: open.map((r) => `<group id="${r.id}">\n${r.evidence}\n${textOf(r).slice(0, 6).map((t) => `- ${t.replace(/\s+/g, " ").slice(0, 420)}`).join("\n")}\n</group>`).join("\n"),
     schema: Ruling,
   });

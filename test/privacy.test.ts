@@ -24,12 +24,13 @@ describe.each(readdirSync("public/cases").filter((f) => f !== "index.json"))("pu
     for (const p of people) {
       expect(p.url).toBeNull();
       expect(p.authorSince).toBeNull();
+      expect(p.seen).toBeUndefined();
       expect(p.author).toMatch(/^(Bluesky|Mastodon) · [0-9a-f]{6}$/);
       expect(maskHandles(p.text).slice(0, p.text.length - 8)).toBe(p.text.slice(0, p.text.length - 8));
     }
   });
-  it("names a country only with a public reference", () => {
-    for (const a of field.actors) if (a.country) { expect(a.attribution).toBe("documented"); expect(a.references.length).toBeGreaterThan(0); }
+  it("describes a publisher only with a public reference", () => {
+    for (const a of field.actors) if (a.attribution === "documented") expect(a.references.length).toBeGreaterThan(0);
   });
   it("puts every post in one story", () => {
     const ids = field.stories.flatMap((s) => s.postIds);

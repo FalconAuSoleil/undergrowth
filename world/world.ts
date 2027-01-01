@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { BloomEffect, EffectComposer, EffectPass, RenderPass, SMAAEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from "postprocessing";
 import type { Field } from "../lib/types";
-import { island, sky } from "./island";
+import { air, island, sky } from "./island";
 import { height, layout, type Layout, R, type Spot } from "./layout";
-import { flowers, plasticTurf, type Uniforms, wildGrass } from "./meadow";
-import { roots, wires } from "./wires";
+import { flowers, tulips, type Uniforms, wildGrass } from "./meadow";
+import { roots, sharedRoots } from "./wires";
 
 export interface Pin {
   id: string;
@@ -18,6 +18,14 @@ interface Shot { target: THREE.Vector3; az: number; el: number; dist: number }
 
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
 const near = (a: number, b: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a));
+
+function texture(data: Uint8Array, size: number): THREE.DataTexture {
+  const t = new THREE.DataTexture(data as Uint8Array<ArrayBuffer>, size, size, THREE.RGBAFormat);
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+const blank = () => texture(new Uint8Array([0, 0, 0, 255]), 1);
 
 /** Everything that is drawn, and the handful of moves the page and Gemini can ask for. */
 export class World {
@@ -51,18 +59,18 @@ export class World {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", stencil: false, depth: false });
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.uniforms = {
-      uTime: { value: 0 }, uNow: { value: 1 }, uDig: { value: 0 }, uHover: { value: -1 }, uFocus: { value: 0 }, uRoot: { value: -1 },
-      uSun: { value: new THREE.Vector3(-0.55, 0.42, -0.72).normalize() }, uPitch: { value: 0 }, uAspect: { value: 1 }, uSunAt: { value: new THREE.Vector2(0.8, 0.8) },
+      uTime: { value: 0 }, uNow: { value: 1 }, uDig: { value: 0 }, uHover: { value: -1 }, uFocus: { value: 0 }, uRoot: { value: -1 }, uActor: { value: -1 },
+      uSun: { value: new THREE.Vector3(-0.58, 0.55, -0.6).normalize() }, uMap: { value: blank() }, uPitch: { value: 0 }, uAspect: { value: 1 }, uSunAt: { value: new THREE.Vector2(0.8, 0.8) },
     };
-    this.scene.add(sky(this.uniforms), island(this.uniforms).group);
+    this.scene.add(sky(this.uniforms), island(this.uniforms).group, air(this.uniforms));
     this.composer = new EffectComposer(this.renderer, { frameBufferType: THREE.HalfFloatType });
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.composer.addPass(
       new EffectPass(
         this.camera,
-        new BloomEffect({ mipmapBlur: true, luminanceThreshold: 1.0, luminanceSmoothing: 0.25, intensity: 0.7, radius: 0.62 }),
+        new BloomEffect({ mipmapBlur: true, luminanceThreshold: 1.0, luminanceSmoothing: 0.25, intensity: 0.55, radius: 0.6 }),
         new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }),
-        new VignetteEffect({ offset: 0.22, darkness: 0.42 }),
+        new VignetteEffect({ offset: 0.22, darkness: 0.3 }),
       ),
     );
     this.composer.addPass(new EffectPass(this.camera, new SMAAEffect()));
@@ -79,12 +87,14 @@ export class World {
       });
     }
     this.field = field;
+    (this.uniforms.uMap.value as THREE.Texture).dispose();
     const l = (this.plan = layout(field));
     this.spots = [...l.wild, ...l.tiles, ...l.press];
+    this.uniforms.uMap.value = texture(l.map.data, l.map.size);
     const g = (this.content = new THREE.Group());
-    g.add(wildGrass(l, this.uniforms, this.opts.blades ?? 90_000), flowers(l, this.uniforms), plasticTurf(l, this.uniforms), roots(l, this.uniforms), wires(l, this.uniforms));
+    g.add(wildGrass(l, this.uniforms, this.opts.blades ?? 120_000), flowers(l, this.uniforms), tulips(l, this.uniforms), roots(l, this.uniforms), sharedRoots(l, this.uniforms));
     this.scene.add(g);
-    this.uniforms.uRoot.value = -1;
+    this.uniforms.uRoot.value = this.uniforms.uActor.value = -1;
     this.uniforms.uFocus.value = 0;
     this.uniforms.uHover.value = -1;
     this.pinned = null;
@@ -117,7 +127,7 @@ export class World {
   underground() { this.digGoal = 1; this.clear(); this.go({ target: new THREE.Vector3(0, -2.7, 0), az: near(this.cam.az, this.plan?.front ?? this.cam.az), el: 0.02, dist: 29 }); this.drift = false; }
 
   private clear() {
-    this.uniforms.uRoot.value = -1;
+    this.uniforms.uRoot.value = this.uniforms.uActor.value = -1;
     this.uniforms.uFocus.value = 0;
     this.uniforms.uHover.value = -1;
     this.pinned = null;
@@ -130,6 +140,7 @@ export class World {
     const b = l.boxes[i];
     this.clear();
     this.uniforms.uRoot.value = i;
+    this.uniforms.uActor.value = b.actor;
     this.uniforms.uFocus.value = 1;
     this.drift = false;
     const az = Math.atan2(b.rug.x, b.rug.z);
@@ -169,7 +180,7 @@ export class World {
 
   drag(dx: number, dy: number) {
     this.shot.az = this.cam.az - dx * 0.0052;
-    this.shot.el = THREE.MathUtils.clamp(this.cam.el + dy * 0.004, this.digGoal ? -0.45 : 0.06, 1.25);
+    this.shot.el = THREE.MathUtils.clamp(this.cam.el + dy * 0.004, this.digGoal ? -0.3 : 0.06, this.digGoal ? 0.16 : 1.25);
     this.cam.az = this.shot.az;
     this.cam.el = this.shot.el;
     this.manualUntil = this.clock + 4;
@@ -247,7 +258,8 @@ export class World {
     // Labels never sit on top of each other: the lower one slides down.
     for (const kind of ["story", "box", "actor"] as const) {
       const shown = out.filter((p) => p.kind === kind && p.visible).sort((a, b) => a.y - b.y);
-      const [w, h] = kind === "story" ? [150, 46] : kind === "box" ? [150, 42] : [190, 58];
+      const small = this.canvas.clientWidth < 820;
+      const [w, h] = kind === "story" ? [165, 56] : kind === "box" ? [150, 42] : small ? [104, 38] : [190, 58];
       shown.forEach((p, i) => shown.slice(0, i).forEach((o) => {
         if (Math.abs(o.x - p.x) < w && p.y - o.y < h) p.y = o.y + h;
       }));

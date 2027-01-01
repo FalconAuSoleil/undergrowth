@@ -1,8 +1,8 @@
 /**
  * Two questions, both answered on real background posts:
- *  1. False alarms: on everyday topics, never used for calibration, how many people does the detector accuse?
+ *  1. False alarms: on everyday topics, never used for calibration, how many accounts does the detector connect?
  *  2. Blind spots: when we hide a swarm among real posts, how slow or how small must it be to escape?
- * Output: data/eval.json
+ * Output: data/eval.json. `checked` is written by hand, after a look at the groups printed here.
  */
 import { writeFileSync } from "node:fs";
 import { bluesky } from "../lib/sources/bluesky";
@@ -57,4 +57,4 @@ for (const k of ACCOUNTS) for (const m of TEXTS) for (const jitter of JITTER) {
 }
 console.log("\nShare of the swarm caught. Columns: copies spread over", JITTER.map((j) => (j < 60 ? `${j}s` : `${j / 60}min`)).join(", "));
 for (const k of ACCOUNTS) for (const m of TEXTS) console.log(`${String(k).padStart(3)} accounts, ${m} text${m > 1 ? "s" : " "}:`, grid.filter((g) => g.accounts === k && g.texts === m).map((g) => `${Math.round(g.found * 100)}%`.padStart(5)).join(" "));
-writeFileSync("data/eval.json", `${JSON.stringify({ measuredAt: new Date().toISOString().slice(0, 10), falseAlarms: { topics: fields.length, posts, accounts, pairsTested: tested, groups: alarms.length, accountsFlagged: flagged }, swarms: grid }, null, 1)}\n`);
+writeFileSync("data/eval.json", `${JSON.stringify({ measuredAt: new Date().toISOString().slice(0, 10), falseAlarms: { topics: fields.length, posts, accounts, pairsTested: tested, groups: alarms.length, accountsFlagged: flagged, checked: null }, swarms: grid }, null, 1)}\n`);

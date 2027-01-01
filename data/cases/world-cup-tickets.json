@@ -51,7 +51,7 @@
     ],
     "from": "2026-05-25T00:00:00Z",
     "to": "2026-06-15T00:00:00Z",
-    "context": "Fans in many countries complained about the price of tickets in the weeks before the 2026 World Cup in the United States, Canada and Mexico. FIFA used dynamic pricing, where the price moves with demand."
+    "context": "Before the 2026 World Cup, fans in many countries complained about ticket prices. FIFA used prices that go up when more people want to buy."
   },
   "telegramTerms": [
     "ticket",
@@ -70,7 +70,7 @@
     "here": [],
     "stories": [
       {
-        "title": "Dynamic pricing",
+        "title": "Prices that change",
         "keywords": [
           "dynamic pricing",
           "dynamic",
@@ -79,7 +79,7 @@
         ]
       },
       {
-        "title": "Resale and touts",
+        "title": "Resold tickets",
         "keywords": [
           "resale",
           "resell",
@@ -115,7 +115,7 @@
         ]
       },
       {
-        "title": "Priced out",
+        "title": "Too expensive",
         "keywords": [
           "expensive",
           "afford",
@@ -131,7 +131,7 @@
         ]
       },
       {
-        "title": "Everything else about tickets",
+        "title": "Other ticket news",
         "keywords": []
       }
     ]

@@ -2,10 +2,9 @@
  "actors": [
   {
    "id": "pravda",
-   "name": "Pravda network",
-   "country": "Russia",
+   "name": "Pravda websites",
    "kind": "network",
-   "note": "Hundreds of look-alike news sites that republish pro-Kremlin channels automatically. Exposed by VIGINUM, the French agency against foreign digital interference, in February 2024 under the name Portal Kombat.",
+   "note": "A group of news websites in many languages. Most of their articles are copies of Telegram posts. In 2024 VIGINUM, a French state agency, reported that the group spreads pro-Russian content.",
    "domains": [
     "news-pravda.com",
     "pravda-network.com"
@@ -29,58 +28,10 @@
    ]
   },
   {
-   "id": "ru-state",
-   "name": "Russian state media",
-   "country": "Russia",
-   "kind": "state",
-   "note": "RT, Sputnik, TASS and RIA Novosti are run by the Russian state. The EU suspended RT and Sputnik in March 2022 and RIA Novosti in May 2024. They publish under their own name: this is open, not hidden.",
-   "domains": [
-    "rt.com",
-    "sputniknews.com",
-    "sputnikglobe.com",
-    "tass.com",
-    "tass.ru",
-    "ria.ru"
-   ],
-   "channels": [
-    "RTenfrancais",
-    "rt_de",
-    "rtnoticias",
-    "rtnews",
-    "rt_russian",
-    "RTandSputnikNews",
-    "SputnikMundo",
-    "TASS_europe",
-    "tassagency_en",
-    "tassagency_ru",
-    "tass_world",
-    "tass_es",
-    "rian_ru"
-   ],
-   "references": [
-    {
-     "title": "Regulation suspending RT and Sputnik, media under the control of the Russian leadership",
-     "publisher": "Official Journal of the European Union",
-     "url": "https://eur-lex.europa.eu/eli/reg/2022/350/oj"
-    },
-    {
-     "title": "EU adopts sanctions against Russia's disinformation and war propaganda",
-     "publisher": "European Commission, May 2024",
-     "url": "https://finance.ec.europa.eu/news/eu-adopts-sanctions-against-russias-disinformation-and-war-propaganda-2024-05-17_en"
-    },
-    {
-     "title": "About TASS: “Russia's first state-run news agency”",
-     "publisher": "TASS, in its own words",
-     "url": "https://tass.com/today"
-    }
-   ]
-  },
-  {
    "id": "rybar",
    "name": "Rybar",
-   "country": "Russia",
    "kind": "network",
-   "note": "Russian military media outlet with editions in many languages. The US State Department offers a reward for information on its role in foreign election interference.",
+   "note": "A Telegram channel about the war in Ukraine, with editions in several languages. The US State Department has published a notice about it.",
    "domains": [
     "rybar.ru"
    ],
@@ -99,16 +50,133 @@
    ]
   },
   {
-   "id": "cn-state",
-   "name": "Chinese state media",
-   "country": "China",
+   "id": "tass",
+   "name": "TASS",
    "kind": "state",
-   "note": "CGTN, Xinhua, China Daily and the Global Times are controlled by the Chinese state. They publish under their own name: this is open, not hidden.",
+   "note": "A news agency run by the Russian state. It posts under its own name, in the open.",
    "domains": [
-    "cgtn.com",
+    "tass.com",
+    "tass.ru"
+   ],
+   "channels": [
+    "TASS_europe",
+    "tassagency_en",
+    "tassagency_ru",
+    "tass_world",
+    "tass_es"
+   ],
+   "references": [
+    {
+     "title": "About TASS: “Russia's first state-run news agency”",
+     "publisher": "TASS, in its own words",
+     "url": "https://tass.com/today"
+    }
+   ]
+  },
+  {
+   "id": "rt",
+   "name": "RT",
+   "kind": "state",
+   "note": "A news channel run by the Russian state. It posts under its own name, in the open. The EU stopped its broadcasts in March 2022.",
+   "domains": [
+    "rt.com"
+   ],
+   "channels": [
+    "RTenfrancais",
+    "rt_de",
+    "rtnoticias",
+    "rtnews",
+    "rt_russian",
+    "RTandSputnikNews"
+   ],
+   "references": [
+    {
+     "title": "Regulation suspending RT and Sputnik, media under the control of the Russian leadership",
+     "publisher": "Official Journal of the European Union",
+     "url": "https://eur-lex.europa.eu/eli/reg/2022/350/oj"
+    }
+   ]
+  },
+  {
+   "id": "sputnik",
+   "name": "Sputnik",
+   "kind": "state",
+   "note": "A news agency run by the Russian state. It posts under its own name, in the open. The EU stopped its broadcasts in March 2022.",
+   "domains": [
+    "sputniknews.com",
+    "sputnikglobe.com"
+   ],
+   "channels": [
+    "SputnikMundo"
+   ],
+   "references": [
+    {
+     "title": "Regulation suspending RT and Sputnik, media under the control of the Russian leadership",
+     "publisher": "Official Journal of the European Union",
+     "url": "https://eur-lex.europa.eu/eli/reg/2022/350/oj"
+    }
+   ]
+  },
+  {
+   "id": "ria",
+   "name": "RIA Novosti",
+   "kind": "state",
+   "note": "A news agency run by the Russian state. It posts under its own name, in the open. The EU stopped its broadcasts in May 2024.",
+   "domains": [
+    "ria.ru"
+   ],
+   "channels": [
+    "rian_ru"
+   ],
+   "references": [
+    {
+     "title": "EU adopts sanctions against Russia's disinformation and war propaganda",
+     "publisher": "European Commission, May 2024",
+     "url": "https://finance.ec.europa.eu/news/eu-adopts-sanctions-against-russias-disinformation-and-war-propaganda-2024-05-17_en"
+    }
+   ]
+  },
+  {
+   "id": "xinhua",
+   "name": "Xinhua",
+   "kind": "state",
+   "note": "A news agency run by the Chinese state. It posts under its own name, in the open.",
+   "domains": [
     "xinhuanet.com",
-    "news.cn",
-    "globaltimes.cn",
+    "news.cn"
+   ],
+   "channels": [],
+   "references": [
+    {
+     "title": "Chinese media entities designated as foreign missions, February 2020",
+     "publisher": "US State Department",
+     "url": "https://2017-2021.state.gov/senior-state-department-officials-on-the-office-of-foreign-missions-designation-of-chinese-media-entities-as-foreign-missions/"
+    }
+   ]
+  },
+  {
+   "id": "cgtn",
+   "name": "CGTN",
+   "kind": "state",
+   "note": "A news channel run by the Chinese state. It posts under its own name, in the open.",
+   "domains": [
+    "cgtn.com"
+   ],
+   "channels": [],
+   "references": [
+    {
+     "title": "Chinese media entities designated as foreign missions, February 2020",
+     "publisher": "US State Department",
+     "url": "https://2017-2021.state.gov/senior-state-department-officials-on-the-office-of-foreign-missions-designation-of-chinese-media-entities-as-foreign-missions/"
+    }
+   ]
+  },
+  {
+   "id": "chinadaily",
+   "name": "China Daily",
+   "kind": "state",
+   "note": "A newspaper run by the Chinese state. It posts under its own name, in the open.",
+   "domains": [
     "chinadaily.com.cn"
    ],
    "channels": [],
@@ -117,7 +185,19 @@
      "title": "Chinese media entities designated as foreign missions, February 2020",
      "publisher": "US State Department",
      "url": "https://2017-2021.state.gov/senior-state-department-officials-on-the-office-of-foreign-missions-designation-of-chinese-media-entities-as-foreign-missions/"
-    },
+    }
+   ]
+  },
+  {
+   "id": "globaltimes",
+   "name": "Global Times",
+   "kind": "state",
+   "note": "A newspaper run by the Chinese state. It posts under its own name, in the open.",
+   "domains": [
+    "globaltimes.cn"
+   ],
+   "channels": [],
+   "references": [
     {
      "title": "Additional Chinese media entities designated as foreign missions, June 2020",
      "publisher": "US State Department",
@@ -126,11 +206,10 @@
    ]
   },
   {
-   "id": "ir-state",
-   "name": "Iranian state media",
-   "country": "Iran",
+   "id": "presstv",
+   "name": "Press TV",
    "kind": "state",
-   "note": "Press TV is controlled by the Iranian state. It publishes under its own name: this is open, not hidden.",
+   "note": "A news channel run by the Iranian state. It posts under its own name, in the open.",
    "domains": [
     "presstv.ir"
    ],

@@ -12,13 +12,13 @@ it("plants every post exactly once, inside the island", () => {
   expect(new Set(all.map((s) => s.post.id)).size).toBe(all.length);
   for (const s of all) expect(Math.hypot(s.x, s.z)).toBeLessThanOrEqual(R * 1.05);
 });
-it("keeps plastic tiles for wired posts only", () => {
-  const wired = new Set(field.roots.flatMap((r) => r.postIds));
-  expect(l.tiles.every((t) => wired.has(t.post.id))).toBe(true);
-  expect([...l.wild, ...l.press].some((t) => wired.has(t.post.id))).toBe(false);
+it("keeps tulips for connected posts only", () => {
+  const connected = new Set(field.roots.flatMap((r) => r.postIds));
+  expect(l.tiles.every((t) => connected.has(t.post.id))).toBe(true);
+  expect([...l.wild, ...l.press].some((t) => connected.has(t.post.id))).toBe(false);
 });
 it("is the same island every time", () => expect(layout(field).tiles[5]).toEqual(l.tiles[5]));
-it("keeps owners apart as seen from the front", () => {
+it("keeps bulbs apart as seen from the front", () => {
   const u = l.actors.map((a) => a.x * Math.cos(l.front) - a.z * Math.sin(l.front)).sort((a, b) => a - b);
   for (let i = 1; i < u.length; i++) expect(u[i] - u[i - 1]).toBeGreaterThan(2);
 });

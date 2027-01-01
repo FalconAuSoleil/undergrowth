@@ -21,7 +21,7 @@ export interface Box {
   x: number;
   y: number;
   z: number;
-  rug: { x: number; y: number; z: number; rot: number; w: number; d: number };
+  rug: { x: number; y: number; z: number; rot: number; w: number; d: number; rows: number; gap: number };
   actor: number;
 }
 
@@ -42,8 +42,10 @@ export interface Layout {
   boxes: Box[];
   actors: ActorSpot[];
   stories: { id: string; title: string; count: number; x: number; y: number; z: number }[];
-  /** Angle from which the wiring is clearest. */
+  /** Angle from which the shared roots are clearest. */
   front: number;
+  /** What covers the ground, seen from above: red = footpath, green = flower bed. */
+  map: { size: number; data: Uint8Array };
 }
 
 /** Rolling ground. Mirrored in GLSL by HEIGHT_GLSL: keep both in step. */
@@ -70,6 +72,10 @@ export function random(seed: number): () => number {
   };
 }
 
+/** The map covers a little more than the island. Mirrored in GLSL by mapAt(). */
+export const MAP_SPAN = 2 * R * 1.04;
+const PATH = 0.17;
+
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 
 export function layout(field: Field): Layout {
@@ -83,16 +89,19 @@ export function layout(field: Field): Layout {
   field.roots.forEach((r, i) => r.postIds.forEach((id) => rootOf.set(id, i)));
 
   const spacing = Math.sqrt((Math.PI * R * R * 0.86) / n);
-  const tile = Math.min(0.62, Math.max(0.24, spacing * 0.92));
+  const tile = Math.min(0.5, Math.max(0.25, spacing * 0.95));
+  const step = tile * 0.74;
+  const rowGap = tile * 1.4;
 
-  // Rugs of plastic first: the meadow grows around them.
+  // Flower beds first: the meadow grows around them.
   const order = field.roots.map((r, i) => ({ r, i, size: r.postIds.length })).sort((a, b) => b.size - a.size);
   const rugs: (Box["rug"] & { cols: number; reach: number })[] = new Array(field.roots.length);
   order.forEach(({ i, size }, k) => {
-    const cols = Math.max(1, Math.ceil(Math.sqrt(size * 1.5)));
-    const rows = Math.ceil(size / cols);
-    const w = cols * tile;
-    const d = rows * tile;
+    // Rows like in a tulip field: close together along the row, a furrow between rows.
+    const rows = Math.max(1, Math.round(Math.sqrt((size * step) / (1.45 * rowGap))));
+    const cols = Math.max(1, Math.ceil(size / rows));
+    const w = cols * step;
+    const d = rows * rowGap;
     const reach = Math.hypot(w, d) / 2;
     let best = { x: 0, z: 0, score: -Infinity };
     for (let tries = 0; tries < 400; tries++) {
@@ -106,7 +115,7 @@ export function layout(field: Field): Layout {
       const score = Math.min(clear, 1.2) * 4 + z * 0.12 - Math.abs(q - R * 0.45) * 0.1;
       if (score > best.score) best = { x, z, score };
     }
-    rugs[i] = { x: best.x, y: height(best.x, best.z), z: best.z, rot: (rnd() - 0.5) * 0.9, w, d, cols, reach };
+    rugs[i] = { x: best.x, y: height(best.x, best.z), z: best.z, rot: (rnd() - 0.5) * 0.9, w, d, rows, gap: rowGap, cols, reach };
   });
   const onRug = (x: number, z: number, pad: number) =>
     rugs.some((g) => {
@@ -129,43 +138,92 @@ export function layout(field: Field): Layout {
   const byId = new Map(posts.map((p) => [p.id, p]));
   field.roots.forEach((r, i) => {
     const g = rugs[i];
-    const rows = Math.ceil(r.postIds.length / g.cols);
+    const { rows } = g;
     r.postIds.map((id) => byId.get(id)).filter((p): p is Post => !!p).sort((a, b) => a.t - b.t).forEach((p, k) => {
-      const u = ((k % g.cols) - (g.cols - 1) / 2) * tile;
-      const v = (Math.floor(k / g.cols) - (rows - 1) / 2) * tile;
+      const u = ((k % g.cols) - (g.cols - 1) / 2) * step;
+      const v = (Math.floor(k / g.cols) - (rows - 1) / 2) * rowGap;
       const c = Math.cos(g.rot);
       const s = Math.sin(g.rot);
       tiles.push(spot(p, g.x + u * c - v * s, g.z + u * s + v * c, g.rot));
     });
   });
 
-  // Free posts: stories take neighbouring sectors whose borders are bent by noise, so it reads as a meadow, not a pie.
+  // Everything else is meadow. Each story is a part of it, and a footpath runs between two stories.
   const free = posts.filter((p) => !rootOf.has(p.id));
-  const ground: { x: number; z: number; key: number }[] = [];
-  for (let density = 1; ground.length < free.length && density < 4; density *= 1.15) {
-    ground.length = 0;
-    const m = Math.ceil(n * density * 1.1);
+  const shelf = new Map<number, Post[]>();
+  for (const p of free) { const k = storyOf.get(p.id) ?? 99; (shelf.get(k) ?? shelf.set(k, []).get(k)!).push(p); }
+  const groups = [...shelf.entries()].sort((a, b) => a[0] - b[0]).map(([, list]) => shuffle(list, rnd));
+  const key = (x: number, z: number) => {
+    const q = Math.hypot(x, z);
+    return (Math.atan2(z, x) + 0.55 * Math.sin(q * 0.6) + 0.22 * Math.sin(x * 0.9 + 2) * Math.cos(z * 0.8) + Math.PI * 6) % (Math.PI * 2);
+  };
+  const points = (density: number) => {
+    const out: { x: number; z: number; key: number }[] = [];
+    const m = Math.ceil(n * density);
     for (let i = 0; i < m; i++) {
       const q = R * 0.992 * Math.sqrt((i + 0.5) / m);
       const a = i * GOLDEN;
       const x = Math.cos(a) * q + (rnd() - 0.5) * spacing * 0.9;
       const z = Math.sin(a) * q + (rnd() - 0.5) * spacing * 0.9;
-      if (Math.hypot(x, z) > R * 0.995 || onRug(x, z, 0.1)) continue;
-      const bend = 0.55 * Math.sin(q * 0.6) + 0.22 * Math.sin(x * 0.9 + 2) * Math.cos(z * 0.8);
-      ground.push({ x, z, key: (Math.atan2(z, x) + bend + Math.PI * 6) % (Math.PI * 2) });
+      if (Math.hypot(x, z) < R * 0.995 && !onRug(x, z, 0.12)) out.push({ x, z, key: key(x, z) });
     }
+    return out;
+  };
+  // Borders are set where the open ground splits in the same proportions as the posts.
+  const open = points(3).map((p) => p.key).sort((a, b) => a - b);
+  const borders: number[] = [0];
+  let seen = 0;
+  for (const g of groups) { seen += g.length; borders.push(open[Math.min(open.length - 1, Math.floor((seen / Math.max(1, free.length)) * open.length))] ?? Math.PI * 2); }
+  borders[borders.length - 1] = Math.PI * 2;
+  // Small neighbours share one plot: a path every few steps would eat the meadow.
+  const paths: number[] = [];
+  if (groups.length > 1) {
+    let since = Infinity;
+    groups.forEach((g, i) => {
+      if (since >= free.length * 0.07) { paths.push(borders[i]); since = 0; }
+      since += g.length;
+    });
+    if (paths.length > 1 && since < free.length * 0.07) paths.pop();
   }
-  while (ground.length > free.length) ground.splice(Math.floor(rnd() * ground.length), 1);
-  ground.sort((a, b) => a.key - b.key);
-  const ordered = [...free].map((p) => ({ p, s: storyOf.get(p.id) ?? 99, r: rnd() })).sort((a, b) => a.s - b.s || a.r - b.r);
+  const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  const toPath = (x: number, z: number) => {
+    if (!paths.length) return R;
+    const k = key(x, z);
+    const slope = Math.max(0.05, Math.hypot(turn(key(x + 0.04, z) - k), turn(key(x, z + 0.04) - k)) / 0.04);
+    return Math.min(...paths.map((b) => Math.abs(turn(k - b)))) / slope;
+  };
   const wild: Spot[] = [];
   const pressSpots: Spot[] = [];
-  ordered.forEach(({ p }, i) => {
-    const g = ground[i] ?? { x: 0, z: 0 };
-    (p.platform === "press" ? pressSpots : wild).push(spot(p, g.x, g.z, rnd() * Math.PI * 2));
+  let shelves: { x: number; z: number }[][] = [];
+  for (let density = 1.25; density < 7; density *= 1.3) {
+    shelves = groups.map(() => []);
+    for (const p of points(density)) {
+      if (toPath(p.x, p.z) < PATH + 0.03) continue;
+      const i = borders.findIndex((b, j) => j > 0 && p.key < b) - 1;
+      if (i >= 0) shelves[i].push(p);
+    }
+    if (groups.every((g, i) => shelves[i].length >= g.length)) break;
+  }
+  groups.forEach((g, i) => {
+    const room = shelves[i];
+    g.forEach((p, j) => {
+      const at = room.length ? room[Math.floor((j * room.length) / g.length) % room.length] : { x: 0, z: 0 };
+      (p.platform === "press" ? pressSpots : wild).push(spot(p, at.x, at.z, rnd() * Math.PI * 2));
+    });
   });
 
-  // Underground reads like a wiring diagram: seen from `front`, boxes and owners stand side by side and never hide each other.
+  const size = 320;
+  const data = new Uint8Array(size * size * 4);
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+    const x = ((i + 0.5) / size - 0.5) * MAP_SPAN;
+    const z = ((j + 0.5) / size - 0.5) * MAP_SPAN;
+    const o = (j * size + i) * 4;
+    data[o] = 255 * Math.max(0, Math.min(1, 1.5 - toPath(x, z) / PATH));
+    data[o + 1] = onRug(x, z, 0.05) ? 255 : 0;
+    data[o + 3] = 255;
+  }
+
+  // Seen from `front`, bulbs stand side by side and never hide each other.
   const actorIds = [...new Set(field.roots.map((r) => r.actorId))];
   const front = facing(rugs);
   const ux = Math.cos(front);
@@ -179,7 +237,7 @@ export function layout(field: Field): Layout {
     const known = field.actors.find((a) => a.id === id)?.attribution === "documented";
     return { id, ...put(actorU[i], 0.4), y: known ? -5.2 : -4.7, known };
   });
-  // Boxes of the same owner stay together, so wires do not cross.
+  // Bulbs of the same publisher stay together, so roots do not cross.
   const wish = field.roots.map((r, i) => actorU[actorIds.indexOf(r.actorId)] * 0.8 + across(rugs[i]) * 0.25);
   const boxU = line(wish, Math.min(2.5, 14 / Math.max(1, field.roots.length - 1)));
   const boxes = field.roots.map((root, i): Box => ({ root, actor: actorIds.indexOf(root.actorId), rug: rugs[i], ...put(boxU[i], along(rugs[i]) * 0.3), y: -2.5 }));
@@ -190,8 +248,10 @@ export function layout(field: Field): Layout {
     const az = mine.reduce((v, w) => v + w.z, 0) / (mine.length || 1);
     return { id: s.id, title: s.title, count: s.postIds.length, x: ax, z: az, y: height(ax, az) + 1.1 };
   });
-  return { wild, press: pressSpots, tiles, tile, spacing, boxes, actors, stories, front };
+  return { wild, press: pressSpots, tiles, tile, spacing, boxes, actors, stories, front, map: { size, data } };
 }
+
+const shuffle = <T,>(list: T[], rnd: () => number): T[] => list.map((v) => [rnd(), v] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 
 /** The direction from which the rugs look the furthest apart. */
 function facing(rugs: { x: number; z: number }[]): number {

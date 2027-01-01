@@ -1,8 +1,9 @@
+import { count } from "../detect/reach";
 import type { Post } from "../types";
 import { canonical, get, htmlToText, pool } from "./http";
 
 /** Reads the public web preview of a channel (t.me/s/…): broadcast channels only, never private groups. */
-export function parseChannel(html: string): { id: string; channel: string; t: number; text: string; links: string[] }[] {
+export function parseChannel(html: string): { id: string; channel: string; t: number; text: string; links: string[]; views?: number }[] {
   const out = [];
   for (const chunk of html.split("tgme_widget_message_wrap").slice(1)) {
     const post = chunk.match(/data-post="([^"]+)"/)?.[1];
@@ -25,6 +26,7 @@ export function parseChannel(html: string): { id: string; channel: string; t: nu
       channel: post.split("/")[0],
       t: Date.parse(time),
       text: htmlToText(block),
+      views: count(chunk.match(/tgme_widget_message_views">([^<]+)/)?.[1]),
       links: [...new Set([...block.matchAll(/href="([^"]+)"/g)].map((x) => canonical(x[1].replace(/&amp;/g, "&"))).filter((x): x is string => !!x && !x.startsWith("t.me/s/")))],
     });
   }
@@ -64,6 +66,7 @@ export async function telegram(channels: string[], terms: string[], from: number
       links: m.links,
       authorSince: null,
       declaredBot: false,
+      ...(m.views !== undefined ? { seen: { views: m.views } } : {}),
     });
   }
   return [...seen.values()];

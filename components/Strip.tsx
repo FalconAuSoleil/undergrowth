@@ -11,11 +11,11 @@ export function Strip({ field, posts, onScrub }: { field: Field; posts: Post[]; 
   const { from, to } = { from: posts[0]?.t ?? 0, to: posts.at(-1)?.t ?? 1 };
   const bars = useMemo(() => {
     const wired = new Set(field.roots.flatMap((r) => r.postIds));
-    const b = Array.from({ length: BINS }, () => ({ wild: 0, wired: 0 }));
-    for (const p of posts) b[Math.min(BINS - 1, Math.floor(((p.t - from) / (to - from || 1)) * BINS))][wired.has(p.id) ? "wired" : "wild"]++;
+    const b = Array.from({ length: BINS }, () => ({ separate: 0, wired: 0 }));
+    for (const p of posts) b[Math.min(BINS - 1, Math.floor(((p.t - from) / (to - from || 1)) * BINS))][wired.has(p.id) ? "wired" : "separate"]++;
     return b;
   }, [field, posts, from, to]);
-  const max = Math.max(1, ...bars.map((b) => b.wild + b.wired));
+  const max = Math.max(1, ...bars.map((b) => b.separate + b.wired));
   const scrub = (x: number) => {
     const r = ref.current!.getBoundingClientRect();
     const v = Math.min(1, Math.max(0, (x - r.left) / r.width));
@@ -33,7 +33,7 @@ export function Strip({ field, posts, onScrub }: { field: Field; posts: Post[]; 
         onPointerMove={(e) => { if (e.buttons) scrub(e.clientX); }}>
         <rect width={BINS} height="44" fill="transparent" />
         {bars.map((b, i) => {
-          const w = (b.wild / max) * 42;
+          const w = (b.separate / max) * 42;
           const q = (b.wired / max) * 42;
           const on = (i + 0.5) / BINS <= at;
           return (

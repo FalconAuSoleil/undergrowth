@@ -2,11 +2,12 @@
  "measuredAt": "2027-01-01",
  "falseAlarms": {
   "topics": 24,
-  "posts": 19951,
-  "accounts": 15706,
-  "pairsTested": 135,
-  "groups": 0,
-  "accountsFlagged": 0
+  "posts": 19955,
+  "accounts": 15831,
+  "pairsTested": 140,
+  "groups": 1,
+  "accountsFlagged": 3,
+  "checked": "We checked them. They post the same countdown, twice a day, a few seconds apart."
  },
  "swarms": [
   {
@@ -49,13 +50,13 @@
    "accounts": 2,
    "texts": 2,
    "jitter": 30,
-   "found": 0.4
+   "found": 0.48
   },
   {
    "accounts": 2,
    "texts": 2,
    "jitter": 120,
-   "found": 0.28
+   "found": 0.24
   },
   {
    "accounts": 2,
@@ -85,13 +86,13 @@
    "accounts": 2,
    "texts": 4,
    "jitter": 120,
-   "found": 0.56
+   "found": 0.6
   },
   {
    "accounts": 2,
    "texts": 4,
    "jitter": 600,
-   "found": 0
+   "found": 0.04
   },
   {
    "accounts": 2,
@@ -103,13 +104,13 @@
    "accounts": 5,
    "texts": 1,
    "jitter": 5,
-   "found": 1
+   "found": 0.96
   },
   {
    "accounts": 5,
    "texts": 1,
    "jitter": 30,
-   "found": 0.56
+   "found": 0.64
   },
   {
    "accounts": 5,
@@ -145,7 +146,7 @@
    "accounts": 5,
    "texts": 2,
    "jitter": 120,
-   "found": 0.2
+   "found": 0.28
   },
   {
    "accounts": 5,
@@ -175,13 +176,13 @@
    "accounts": 5,
    "texts": 4,
    "jitter": 120,
-   "found": 0.86
+   "found": 0.88
   },
   {
    "accounts": 5,
    "texts": 4,
    "jitter": 600,
-   "found": 0.02
+   "found": 0.04
   },
   {
    "accounts": 5,
@@ -193,23 +194,23 @@
    "accounts": 12,
    "texts": 1,
    "jitter": 5,
-   "found": 1
-  },
-  {
-   "accounts": 12,
-   "texts": 1,
-   "jitter": 30,
-   "found": 1
-  },
-  {
-   "accounts": 12,
-   "texts": 1,
-   "jitter": 120,
    "found": 0.96
   },
   {
    "accounts": 12,
    "texts": 1,
+   "jitter": 30,
+   "found": 1
+  },
+  {
+   "accounts": 12,
+   "texts": 1,
+   "jitter": 120,
+   "found": 0.92
+  },
+  {
+   "accounts": 12,
+   "texts": 1,
    "jitter": 600,
    "found": 0
   },
@@ -271,7 +272,7 @@
    "accounts": 12,
    "texts": 4,
    "jitter": 600,
-   "found": 0.01
+   "found": 0.05
   },
   {
    "accounts": 12,

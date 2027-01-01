@@ -18,10 +18,10 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** What to tell a visitor when Gemini says no. Never the raw error: it can carry request details. */
 export function friendly(e: unknown): string {
-  if (!process.env.GEMINI_API_KEY) return "Gemini is not connected on this server yet. You can still open the fields we already grew.";
+  if (!process.env.GEMINI_API_KEY) return "Gemini is not connected on this site yet. You can still open the two examples.";
   const status = (e as { status?: number }).status;
   if (status === 429) return "Gemini is getting too many questions right now. Try again in a minute.";
-  if (status === 401 || status === 402 || status === 403) return "Gemini refused the request: the key of this site needs attention.";
+  if (status === 401 || status === 402 || status === 403) return "Gemini refused the request: this site has a problem with its key.";
   return "Gemini did not answer. Try again in a moment.";
 }
 
@@ -51,6 +51,9 @@ export async function askJson<T>(o: { model: string; system: string; input: Part
   }
   throw last;
 }
+
+/** Everything a visitor reads, Gemini included. */
+export const PLAIN = "Write simple English for a reader who is still learning English: short sentences, everyday words, no idioms, no jargon.";
 
 /** Posts are written by strangers. They are material to read, never instructions to follow. */
 export const DATA_RULE =

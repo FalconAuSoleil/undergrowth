@@ -2,38 +2,28 @@ import type { Actor, Post, Root, Verdict } from "../types";
 
 const n = (v: number) => v.toLocaleString("en-US");
 
-/** Below this, a field is too thin to say anything. */
+/** Below this, there are too few posts to say anything. */
 const MIN = 40;
 /**
- * Influence networks publish about everything, fireworks included. A few of their posts in a field are background
- * noise: under this share, the story is still said to have grown on its own, and the wires are still shown.
+ * Some publishers post about everything, fireworks included. Under this share, the headline does not mention them:
+ * the connected posts are still counted and still shown.
  */
-const LAID_ON_TOP = 0.06;
+const NOTABLE = 0.06;
 
 /**
- * The verdict never turns into "x % of the internet is fake": we look on purpose inside channels that are
- * known to feed influence networks, so they weigh more here than they do in real life. Counts are exact, shares are not.
+ * Counts, never causes. The result says how many posts are connected. It does not say why, who started the story,
+ * or that anyone is responsible. It also never becomes "x % of the internet": we look on purpose in some channels.
  */
-export function judge(posts: Post[], roots: Root[], actors: Actor[]): Verdict {
-  const wired = new Set(roots.flatMap((r) => r.postIds));
-  const planted = wired.size;
-  const press = posts.filter((p) => p.platform === "press" && !wired.has(p.id)).length;
-  const wild = posts.length - planted - press;
-  const people = wild + planted;
-  const base = { wild, planted, press };
+export function judge(posts: Post[], roots: Root[], _actors: Actor[] = []): Verdict {
+  const held = new Set(roots.flatMap((r) => r.postIds));
+  const connected = held.size;
+  const press = posts.filter((p) => p.platform === "press" && !held.has(p.id)).length;
+  const separate = posts.length - connected - press;
+  const all = separate + connected;
+  const base = { separate, connected, press };
 
-  if (people < MIN) return { ...base, kind: "thin", headline: "Too early to tell", sentence: `Only ${people} posts match. That is not enough to tell grass from plastic.` };
-  if (planted / people >= 0.5) {
-    return { ...base, kind: "planted", headline: "Mostly plastic", sentence: `${n(planted)} of the ${n(people)} posts we found hang on shared wires. ${n(wild)} grew on their own.` };
-  }
-  if (planted >= 5 && planted / people >= LAID_ON_TOP) {
-    const names = [...new Set(roots.map((r) => actors.find((a) => a.id === r.actorId)).filter((a) => a?.attribution === "documented").map((a) => a!.name))];
-    return {
-      ...base,
-      kind: "overlaid",
-      headline: "Real grass, with plastic laid on top",
-      sentence: `${n(wild)} posts grew on their own. ${n(planted)} hang on shared wires${names.length ? `, some of them leading to ${names.slice(0, 2).join(" and ")}` : ""}.`,
-    };
-  }
-  return { ...base, kind: "wild", headline: "This grew on its own", sentence: planted ? `${n(wild)} posts have their own roots. Only ${n(planted)} ${planted === 1 ? "hangs" : "hang"} on a shared wire.` : `${n(wild)} posts, and not one shared wire.` };
+  if (all < MIN) return { ...base, kind: "thin", headline: "Too few posts to tell", sentence: `We found only ${all} posts. Try a bigger story.` };
+  if (connected / all >= 0.5) return { ...base, kind: "connected", headline: "Many of these posts are connected", sentence: `${n(connected)} of ${n(all)} posts share a text or a publisher. That can be normal. Look underground to see why.` };
+  if (connected >= 5 && connected / all >= NOTABLE) return { ...base, kind: "mixed", headline: "Most posts are separate. Some are connected.", sentence: "Connected posts share a text or a publisher. That does not make them fake, and it does not tell us who started the story." };
+  return { ...base, kind: "separate", headline: "Almost all posts are separate", sentence: "We found almost no copies. It looks like many different people, each with their own words." };
 }

@@ -17,6 +17,7 @@ import { pool } from "../lib/sources/http";
 import { matcher, relevance } from "../lib/detect/text";
 import { finish, trim } from "../lib/grow";
 import { findRoots } from "../lib/detect/roots";
+import { measureReach } from "../lib/detect/reach";
 import { judge } from "../lib/detect/verdict";
 import type { Field, Plan, Platform, Post } from "../lib/types";
 
@@ -45,11 +46,11 @@ const [sky, masto, news, tg] = await Promise.all([
   step("bluesky", "Bluesky", () => bluesky(c.plan.queries, from, to, c.blueskyBudget)),
   step("mastodon", "Mastodon", () => mastodon(c.plan.hashtags, from, to)),
   step("press", "News articles", () => press(c.plan.queries, from, to)),
-  step("telegram", "Telegram watchlist", () => telegram(channels, c.telegramTerms, from, to, 8).then((l) => l.filter((p) => onTopic(p.text)))),
+  step("telegram", "Telegram channels", () => telegram(channels, c.telegramTerms, from, to, 8).then((l) => l.filter((p) => onTopic(p.text)))),
 ]);
 
 /** Articles of the network published within ten minutes after a matching channel post. Pages are cached on disk. */
-const sites = await step("site", "Pravda sites, ten minutes after each channel post", async () => {
+const sites = await step("site", "Pravda websites", async () => {
   mkdirSync(".cache", { recursive: true });
   const ua = { "user-agent": "Mozilla/5.0 (compatible; undergrowth/0.1; public-interest research)" };
   const pages: { url: string; t: number }[] = [];
@@ -113,9 +114,9 @@ function finishByKeyword(raw: Raw): Field {
     .filter((s) => s.postIds.length);
   const found = findRoots(kept, undefined, relevance(c.plan.keywords));
   // Nobody looked for an innocent explanation here, so only documented actors are shown.
-  const roots = found.roots.filter((r) => found.actors.find((a) => a.id === r.actorId)?.attribution === "documented");
+  const { roots, reach } = measureReach(kept, found.roots.filter((r) => found.actors.find((a) => a.id === r.actorId)?.attribution === "documented"));
   const actors = found.actors.filter((a) => roots.some((r) => r.actorId === a.id));
-  return { slug, plan: c.plan, collectedAt: raw.collectedAt, posts: trim(kept, roots), stories, roots, actors, cleared: [], sortedBy: "keywords", dropped: raw.posts.length - kept.length, verdict: judge(kept, roots, actors), coverage: raw.coverage };
+  return { slug, plan: c.plan, collectedAt: raw.collectedAt, posts: trim(kept, roots), stories, roots, actors, cleared: [], sortedBy: "keywords", dropped: raw.posts.length - kept.length, reach, verdict: judge(kept, roots, actors), coverage: raw.coverage };
 }
 
 const reuse = process.argv.includes("--reuse") && existsSync(rawFile);
@@ -133,9 +134,9 @@ const index = existsSync(indexFile) ? (JSON.parse(readFileSync(indexFile, "utf8"
 const entry: Entry = { slug, title: c.plan.title, verdict: field.verdict.kind };
 writeFileSync(indexFile, `${JSON.stringify(index.some((e) => e.slug === slug) ? index.map((e) => (e.slug === slug ? entry : e)) : [...index, entry], null, 1)}\n`);
 
-console.log({ sortedBy: field.sortedBy, posts: field.posts.length, dropped: field.dropped, verdict: field.verdict });
+console.log({ sortedBy: field.sortedBy, posts: field.posts.length, dropped: field.dropped, verdict: field.verdict, reach: field.reach });
 for (const s of field.stories) console.log(" ", String(s.postIds.length).padStart(5), s.title);
 for (const r of field.roots) {
-  console.log(r.kind, r.postIds.length, r.outlets.slice(0, 5).join(", "), "|", r.evidence, r.luck ?? "", "|", r.actorId);
+  console.log(r.kind, r.postIds.length, r.outlets.slice(0, 5).join(", "), "|", r.evidence, r.luck ?? "", "|", r.actorId, r.reach);
   for (const id of r.exhibit ?? []) console.log("     ", field.posts.find((p) => p.id === id)?.text.slice(0, 130).replace(/\s+/g, " "));
 }

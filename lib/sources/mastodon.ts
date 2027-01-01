@@ -8,6 +8,8 @@ interface Toot {
   language: string | null;
   content: string;
   reblog: unknown;
+  favourites_count?: number;
+  reblogs_count?: number;
   account: { id: string; created_at: string; bot: boolean };
   card: { url?: string } | null;
 }
@@ -48,6 +50,7 @@ export async function mastodon(hashtags: string[], from: number, to: number): Pr
       links: [...new Set([...hrefs, ...(m.card?.url ? [m.card.url] : [])].map(canonical).filter((x): x is string => !!x))],
       authorSince: Date.parse(m.account.created_at),
       declaredBot: m.account.bot,
+      seen: { reactions: (m.favourites_count ?? 0) + (m.reblogs_count ?? 0) },
     });
   }
   return out;

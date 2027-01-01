@@ -19,15 +19,16 @@ export const dossier = (f: Field): string =>
     topic: f.plan.topic,
     background: f.plan.context,
     days: [f.plan.from, f.plan.to].map((t) => new Date(t).toISOString().slice(0, 10)),
-    verdict: f.verdict,
+    result: f.verdict,
+    personal_posts: f.reach,
     stories: f.stories.map((s) => ({ id: s.id, title: s.title, posts: s.postIds.length })),
-    roots: f.roots.map((r) => ({ id: r.id, kind: r.kind, posts: r.postIds.length, outlets: r.outlets.slice(0, 10), copies_from: r.copies.slice(0, 10), evidence: r.evidence, chance_of_luck: r.luck, actor: r.actorId })),
-    actors: f.actors.map((a) => ({ id: a.id, name: a.name, country: a.country, attribution: a.attribution, note: a.note, sources: a.references.map((r) => r.publisher) })),
-    cleared_by_gemini: f.cleared.map((c) => c.explanation),
+    groups: f.roots.map((r) => ({ id: r.id, kind: r.kind, posts: r.postIds.length, outlets: r.outlets.slice(0, 10), copies_from: r.copies.slice(0, 10), evidence: r.evidence, views: r.reach.views, personal_posts_that_link_to_it: r.reach.linkedBy, publisher: r.actorId })),
+    publishers: f.actors.map((a) => ({ id: a.id, name: a.name, described_by_a_public_source: a.attribution === "documented", note: a.note, sources: a.references.map((r) => r.publisher) })),
+    normal_reason_found: f.cleared.map((c) => c.explanation),
     searched: f.coverage.map((c) => ({ where: c.label, posts: c.posts, answered: c.ok })),
   });
 
-const DOING: Record<string, string> = { show_wire: "Following a wire…", show_story: "Walking to that part of the meadow…", find_posts: "Reading posts…", show_post: "Looking closer…", look_from_above: "Stepping back…", look_underground: "Going under…", replay: "Going back to the first post…" };
+const DOING: Record<string, string> = { show_group: "Opening this group…", show_story: "Going to this part…", find_posts: "Reading posts…", show_post: "Going closer…", look_from_above: "Going back up…", look_underground: "Going underground…", replay: "Going back to the first post…" };
 
 export function useGuide(field: Field | null, moves: Moves) {
   const [question, setQuestion] = useState<string | null>(null);
@@ -43,9 +44,9 @@ export function useGuide(field: Field | null, moves: Moves) {
   const run = useCallback((c: Call, f: Field): unknown => {
     const m = live.current;
     switch (c.name) {
-      case "show_wire": {
-        const r = f.roots.find((x) => x.id === c.args.root_id);
-        if (!r) return { error: "No such root. Use an id from the dossier." };
+      case "show_group": {
+        const r = f.roots.find((x) => x.id === c.args.group_id);
+        if (!r) return { error: "No such group. Use an id from the dossier." };
         m.showRoot(r.id);
         const show = r.exhibit?.map((id) => f.posts.find((p) => p.id === id)).filter((p): p is Post => !!p).map(brief);
         return { shown: true, evidence_on_screen: show ?? r.postIds.slice(0, 2).map((id) => f.posts.find((p) => p.id === id)).filter((p): p is Post => !!p).map(brief) };
@@ -55,11 +56,11 @@ export function useGuide(field: Field | null, moves: Moves) {
         m.showStory(c.args.story_id!);
         return { shown: true };
       case "find_posts": {
-        const wired = new Set(f.roots.flatMap((r) => r.postIds));
+        const held = new Set(f.roots.flatMap((r) => r.postIds));
         const story = f.stories.find((s) => s.id === c.args.story_id);
         const hit = c.args.words?.trim() ? matcher(c.args.words.split(/\s+/)) : () => true;
         const list = f.posts.filter((p) =>
-          (c.args.kind === "news" ? p.platform === "press" && !wired.has(p.id) : c.args.kind === "wired" ? wired.has(p.id) : p.platform !== "press" && !wired.has(p.id)) &&
+          (c.args.kind === "news" ? p.platform === "press" && !held.has(p.id) : c.args.kind === "connected" ? held.has(p.id) : p.platform !== "press" && !held.has(p.id)) &&
           (!story || story.postIds.includes(p.id)) && p.text.length > 50 && hit(p.text));
         const stride = Math.max(1, list.length / 10);
         return { matches: list.length, posts: Array.from({ length: Math.min(10, list.length) }, (_, i) => brief(list[Math.floor(i * stride)])) };
