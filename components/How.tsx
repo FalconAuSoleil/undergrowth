@@ -14,10 +14,10 @@ const SHARED = [
 
 /** Two videos with two titles. People say the same words in both. */
 const Clip = ({ title }: { title: string }) => <div className="clip"><p><SameVideo />{title}</p><p><mark>“I was there last night with my brother…”</mark></p></div>;
-const STEPS: { job: string; model: string; also?: string; does: string; show?: ReactNode }[] = [
+const STEPS: { job: string; model: string; does: string; show?: ReactNode }[] = [
   { job: "Prepare", model: "gemini-helium", does: "It turns your story into searches. For a protest in Paris, it searches in French and in English, with the words of people for and against." },
   {
-    job: "Listen", model: "gemini-transcribe-1", also: "gemini-3.5-flash-lite for YouTube", does: "It writes down what people say in each video. So we compare the words people say, not only the titles.",
+    job: "Listen", model: "gemini-transcribe-1", does: "It writes down what people say in each video. So we compare the words people say, not only the titles.",
     show: <><div className="pair"><Clip title="My evening in town" /><Clip title="Please watch this" /></div><p className="soft">Two different titles, but the same words in the video.</p></>,
   },
   { job: "Compare", model: "gemini-embedding-2", does: "It turns texts and pictures into numbers. Close numbers mean close posts, even in two languages." },
@@ -68,7 +68,7 @@ export function How({ ref, field }: { ref: Ref<HTMLDialogElement>; field: Field 
 
       <h3>How we use Gemini</h3>
       <p>Each job has its own model.</p>
-      <ol className="steps">{STEPS.map(({ job, model, also, does, show }) => <li key={job}><div><b>{job}</b><code>{model}</code>{also && <code>{also}</code>}</div><div><p>{does}</p>{show}</div></li>)}</ol>
+      <ol className="steps">{STEPS.map(({ job, model, does, show }) => <li key={job}><div><b>{job}</b><code>{model}</code></div><div><p>{does}</p>{show}</div></li>)}</ol>
 
       <h3>What we cannot say</h3>
       <p>A group is not always bad. Unions, clubs and news pages work together too. We show what accounts did. We cannot see why, and we never say who is responsible.</p>
