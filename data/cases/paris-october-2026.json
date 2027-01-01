@@ -1,0 +1,79 @@
+{
+  "slug": "paris-october-2026",
+  "plan": {
+    "topic": "The October 2026 protests and riots across France",
+    "title": "France, October 2026",
+    "languages": [
+      "fr",
+      "en"
+    ],
+    "queries": [
+      {
+        "lang": "fr",
+        "q": "manifestation paris"
+      },
+      {
+        "lang": "fr",
+        "q": "émeutes"
+      },
+      {
+        "lang": "fr",
+        "q": "17 octobre gilets jaunes"
+      },
+      {
+        "lang": "en",
+        "q": "paris riots"
+      },
+      {
+        "lang": "en",
+        "q": "france protests"
+      },
+      {
+        "lang": "fr",
+        "q": "grève 5 novembre"
+      }
+    ],
+    "hashtags": [
+      "manifestation",
+      "paris",
+      "giletsjaunes",
+      "17octobre"
+    ],
+    "from": "2026-10-16T00:00:00Z",
+    "to": "2026-11-07T00:00:00Z",
+    "context": "On 17 October 2026 France saw its largest day of protest of the autumn, with riots in several cities. A second day followed on 24 October, much calmer. Independent researchers found no evidence that a foreign actor started the movement, and ample evidence that pro-Kremlin networks fed on it.",
+    "keywords": [
+      "manifest",
+      "emeut",
+      "grev",
+      "gilets jaunes",
+      "pillage",
+      "blocage",
+      "casseurs",
+      "riot",
+      "protest",
+      "guerre civile",
+      "17 octobre",
+      "mobilisation",
+      "insurrection",
+      "soulevement",
+      "limoges"
+    ]
+  },
+  "telegramTerms": [
+    "manifestation",
+    "manifestants",
+    "émeutes",
+    "grève",
+    "Macron",
+    "guerre civile"
+  ],
+  "watch": [
+    "fr"
+  ],
+  "editions": [
+    "francais",
+    "france"
+  ],
+  "blueskyBudget": 1600
+}

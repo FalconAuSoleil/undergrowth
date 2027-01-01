@@ -1,0 +1,63 @@
+{
+  "actors": [
+    {
+      "id": "pravda",
+      "name": "Pravda network",
+      "country": "Russia",
+      "kind": "network",
+      "note": "Hundreds of look-alike news sites that republish pro-Kremlin channels automatically. Exposed by VIGINUM, the French agency against foreign digital interference, in February 2024 under the name Portal Kombat.",
+      "domains": ["news-pravda.com", "pravda-network.com"],
+      "channels": ["pravdafr", "pravdaen", "pravdade"],
+      "references": [
+        { "title": "Portal Kombat: a structured and coordinated pro-Russian propaganda network", "publisher": "VIGINUM / SGDSN", "url": "https://www.sgdsn.gouv.fr/publications/portal-kombat-un-reseau-structure-et-coordonne-de-propagande-prorusse" },
+        { "title": "Pravda network dataset", "publisher": "CheckFirst", "url": "https://github.com/CheckFirstHQ/pravda-network" }
+      ]
+    },
+    {
+      "id": "ru-state",
+      "name": "Russian state media",
+      "country": "Russia",
+      "kind": "state",
+      "note": "RT, Sputnik, TASS and RIA Novosti are funded or owned by the Russian state. RT and Sputnik have been banned from broadcasting in the EU since March 2022. They publish under their own name: this is open, not hidden.",
+      "domains": ["rt.com", "sputniknews.com", "sputnikglobe.com", "tass.com", "tass.ru", "ria.ru"],
+      "channels": ["RTenfrancais", "rt_de", "rtnoticias", "rtnews", "rt_russian", "RTandSputnikNews", "SputnikMundo", "TASS_europe", "tassagency_en", "tassagency_ru", "tass_world", "tass_es", "rian_ru"],
+      "references": [
+        { "title": "Council Regulation (EU) 2022/350", "publisher": "EUR-Lex", "url": "https://eur-lex.europa.eu/eli/reg/2022/350/oj" },
+        { "title": "TASS", "publisher": "Wikipedia", "url": "https://en.wikipedia.org/wiki/TASS" }
+      ]
+    },
+    {
+      "id": "rybar",
+      "name": "Rybar",
+      "country": "Russia",
+      "kind": "network",
+      "note": "Russian military media outlet with editions in many languages. The US State Department offers a reward for information on its role in foreign election interference.",
+      "domains": ["rybar.ru"],
+      "channels": ["rybar", "rybarFR", "rybar_in_english", "rybarital"],
+      "references": [{ "title": "Rewards for Justice: Rybar", "publisher": "US State Department", "url": "https://rewardsforjustice.net/rewards/rybar/" }]
+    },
+    {
+      "id": "cn-state",
+      "name": "Chinese state media",
+      "country": "China",
+      "kind": "state",
+      "note": "CGTN, Xinhua and the Global Times are owned by the Chinese state or Communist Party. They publish under their own name.",
+      "domains": ["cgtn.com", "xinhuanet.com", "news.cn", "globaltimes.cn", "chinadaily.com.cn"],
+      "channels": [],
+      "references": [
+        { "title": "China Global Television Network", "publisher": "Wikipedia", "url": "https://en.wikipedia.org/wiki/China_Global_Television_Network" },
+        { "title": "Xinhua News Agency", "publisher": "Wikipedia", "url": "https://en.wikipedia.org/wiki/Xinhua_News_Agency" }
+      ]
+    },
+    {
+      "id": "ir-state",
+      "name": "Iranian state media",
+      "country": "Iran",
+      "kind": "state",
+      "note": "Press TV and HispanTV belong to the Iranian state broadcaster. They publish under their own name.",
+      "domains": ["presstv.ir", "hispantv.com"],
+      "channels": ["presstv"],
+      "references": [{ "title": "Press TV", "publisher": "Wikipedia", "url": "https://en.wikipedia.org/wiki/Press_TV" }]
+    }
+  ]
+}

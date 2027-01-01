@@ -1,0 +1,79 @@
+import watchlist from "../data/watchlist.json" with { type: "json" };
+import { findRoots } from "./detect/roots";
+import { matcher } from "./detect/text";
+import { judge } from "./detect/verdict";
+import { challenge } from "./gemini/skeptic";
+import { Refusal, scout } from "./gemini/scout";
+import { sortPosts } from "./gemini/sorter";
+import { bluesky } from "./sources/bluesky";
+import { mastodon } from "./sources/mastodon";
+import { pravdaNow } from "./sources/pravda";
+import { press } from "./sources/press";
+import { telegram } from "./sources/telegram";
+import type { Field, GrowEvent, Plan, Platform, Post } from "./types";
+
+/** Long texts are needed to compare, not to display. Private posts are shown as a short excerpt. */
+export const trim = (posts: Post[], roots: Field["roots"]): Post[] => {
+  const wired = new Set(roots.flatMap((r) => r.postIds));
+  return posts.map((p) => ({ ...p, links: [], text: p.text.slice(0, wired.has(p.id) ? 600 : p.authorIsPublic ? 300 : 240) }));
+};
+
+/** From collected posts to a finished field. Shared by the live route and by the prepared cases. */
+export async function finish(slug: string, plan: Plan, collected: Post[], coverage: Field["coverage"], say: (text: string) => void = () => {}): Promise<Field> {
+  const posts = [...collected].sort((a, b) => a.t - b.t);
+  say(`Gemini is reading ${posts.length.toLocaleString("en-US")} posts.`);
+  const { stories, kept, dropped } = await sortPosts(plan, posts);
+  say("Looking for posts that move as one.");
+  const found = findRoots(kept);
+  const open = found.roots.filter((r) => r.kind === "sync").length;
+  if (open) say("Gemini is looking for an innocent explanation.");
+  // If the challenge cannot run, nothing unproven is shown: silence must not count as guilt.
+  const { roots, cleared } = await challenge(found.roots, found.actors, kept).catch(() => ({
+    roots: found.roots.filter((r) => found.actors.find((a) => a.id === r.actorId)?.attribution === "documented"),
+    cleared: [],
+  }));
+  const actors = found.actors.filter((a) => roots.some((r) => r.actorId === a.id));
+  return { slug, plan, collectedAt: Date.now(), posts: trim(kept, roots), stories, roots, actors, cleared, dropped, verdict: judge(kept, roots, actors), coverage };
+}
+
+export async function* grow(request: string): AsyncGenerator<GrowEvent> {
+  const queue: GrowEvent[] = [];
+  let wake = () => {};
+  const push = (e: GrowEvent) => { queue.push(e); wake(); };
+  const say = (text: string) => push({ type: "say", text });
+
+  const work = (async () => {
+    say(/youtu/.test(request) ? "Gemini is watching the video." : "Gemini is choosing what to look for.");
+    const { plan, channelTerms, watch } = await scout(request);
+    push({ type: "plan", plan });
+    say(`Searching “${plan.title}” in ${plan.languages.length === 1 ? "one language" : `${plan.languages.length} languages`}.`);
+    const { from, to } = plan;
+    const onTopic = matcher(plan.keywords);
+    const coverage: Field["coverage"] = [];
+    const channels = [...new Set(watch.flatMap((l) => (watchlist.channels as Record<string, string[]>)[l].slice(0, 30)))];
+    const step = async (platform: Platform, label: string, run: Promise<Post[]>) => {
+      const posts = await run.catch(() => null);
+      coverage.push({ platform, label, posts: posts?.length ?? 0, ok: posts !== null });
+      say(posts ? `${label}: ${posts.length.toLocaleString("en-US")} posts.` : `${label} did not answer.`);
+      return posts ?? [];
+    };
+    const all = (await Promise.all([
+      step("bluesky", "Bluesky", bluesky(plan.queries, from, to, 1300)),
+      step("mastodon", "Mastodon", mastodon(plan.hashtags, from, to)),
+      step("press", "News articles", press(plan.queries, from, to)),
+      step("telegram", "Telegram watchlist", telegram(channels, channelTerms, from, to, 2).then((l) => l.filter((p) => onTopic(p.text)))),
+      step("site", "Pravda sites, latest articles", to > Date.now() - 2 * 86_400_000 ? pravdaNow(plan.languages, onTopic, from, to) : Promise.resolve([])),
+    ])).flat();
+    if (all.length < 12) throw new Refusal("We found almost nothing public about that. Try other words, or a bigger story.");
+    push({ type: "field", field: await finish(`live-${Date.now().toString(36)}`, plan, all, coverage, say) });
+  })();
+
+  let failure: unknown = null;
+  let over = false;
+  work.catch((e) => { failure = e; }).finally(() => { over = true; wake(); });
+  while (!over || queue.length) {
+    while (queue.length) yield queue.shift()!;
+    if (!over) await new Promise<void>((r) => { wake = r; if (queue.length || over) r(); });
+  }
+  if (failure) throw failure;
+}
