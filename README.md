@@ -36,7 +36,7 @@ You can also keep one network: click its logo.
 | Listen | `gemini-transcribe-1` | Writes down what people say, and the second when each word starts. YouTube only gives an address, so `gemini-3.5-flash-lite` opens it, sound only. |
 | Compare | `gemini-embedding-2` | Turns texts and key pictures into numbers, in one space for all languages. It only chooses the pairs that are worth a second look. |
 | Check | `gemini-decision-2` | Answers closed questions with a probability. Same text in other words? Same filmed recording? Which theme? It writes nothing. |
-| Follow | `gemini-helium`, with two tools | Takes the text of a group, picks its rarest words, and searches for more copies. It reads the results, tries again, or stops. It also looks for a newspaper that published the text first. |
+| Search again | `gemini-helium`, with two tools | Takes the text of a group, picks its rarest words, and searches for more copies. It reads the results, tries again, or stops. It also looks for a newspaper that published the same text: then copying it is normal. |
 | Explain | `gemini-helium` | Names each group, quotes the words that try to influence people, and gives an ordinary reason. |
 
 All calls go through `@google/genai`: the Interactions API, the Decisions API and the embeddings. Typed answers use a JSON schema, and Zod checks them again.

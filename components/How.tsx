@@ -22,7 +22,7 @@ const STEPS: { job: string; model: string; also?: string; does: string; show?: R
   },
   { job: "Compare", model: "gemini-embedding-2", does: "It turns texts and pictures into numbers. Close numbers mean close posts, even in two languages." },
   { job: "Check", model: "gemini-decision-2", does: "It takes two close posts and answers one question, for example “Is it the same video?” It gives a score. Under 90%, the answer is no." },
-  { job: "Follow", model: "gemini-helium", does: "It takes the text of a group and searches for more copies on its own. It also looks for a newspaper that wrote it first." },
+  { job: "Search again", model: "gemini-helium", does: "Our first search misses some posts. So Gemini searches for the text of a group again, to see how far it went. If a newspaper published this text, copying it is normal." },
 ];
 
 export function How({ ref, field }: { ref: Ref<HTMLDialogElement>; field: Field | null }) {
