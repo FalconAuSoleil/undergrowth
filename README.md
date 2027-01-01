@@ -30,23 +30,7 @@ Made for *Build the future with the Gemini API: New Year Virtual Hackathon*, Jan
 
 `test/words.test.ts` checks our own words: no accusing words, no long sentences.
 
-## How we use Gemini: one model for each job
-
-| Step | Model | Job |
-| --- | --- | --- |
-| Search engine | `gemini-helium` | Reads the request, or watches a YouTube video. Writes the searches in the languages of the story, with the words of each side, and a list of names for the listener. Apify, the YouTube API and Google News then run these searches and bring the posts. We refuse a request about a private person. |
-| Listen | `gemini-transcribe-1` | Writes down what people say, and the second when each word starts. YouTube only gives an address, so `gemini-3.5-flash-lite` opens it, sound only. |
-| Watch | `gemini-embedding-2` | Turns the key pictures of each video into numbers. On YouTube, it uses the cover picture. |
-| Read | `gemini-embedding-2` | Turns the text of each post into numbers, in one space for all languages. |
-| Check | `gemini-decision-2` | Answers closed questions with a probability. Same text in other words? Same filmed recording? Is this post about the story, and which theme? It writes nothing. |
-| Search again | `gemini-helium`, with two tools | For the most seen texts that a group shares: picks rare words, and searches for more copies. It reads the results, tries again, or stops. It also looks for a news headline with the same words: then copying it is normal. |
-| Explain | `gemini-helium` | Says what happened, names the themes and the groups, and quotes the words that try to influence people. |
-
-"Watch" and "Read" only choose the pairs of posts that are worth a second look. "Check" looks at them.
-
-All calls go through `@google/genai`: the Interactions API, the Decisions API and the embeddings. Typed answers use a JSON schema, and Zod checks them again.
-
-### Ideas we like in there
+## Ideas we like
 
 - **The seconds of the words tell a trend from a script.** On TikTok, thousands of people reuse one sound. That is ordinary. Several people who read one text, each with their own voice, is not. The words are the same in both cases. So we compare *when* each word starts. If one straight line links the two clocks, it is one recording, even cut or played faster (`lib/detect/rhythm.ts`).
 - **We send a small part of each video file.** For TikTok, Instagram and Facebook, the server takes the file apart without decoding it: the sound of the first three minutes for the listener, and up to six key pictures as a tiny film for the matcher (`lib/media.ts`). On a test video, 6.2 MB became 0.6 MB, in 15 ms. YouTube gives no file, so Gemini opens the page itself.
