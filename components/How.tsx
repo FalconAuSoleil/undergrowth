@@ -12,31 +12,16 @@ const SHARED = [
   { Icon: OtherWords, name: "The same text, other words", how: "Someone translated it, or changed the words." },
 ];
 
-/** Three videos, one line each. A mark is a word, placed at the second when it is said. */
-const Times = ({ rows }: { rows: number[][] }) => (
-  <svg className="times" viewBox="0 0 200 46" aria-hidden>{rows.map((r, i) => <g key={i}><path d={`M0 ${8 + i * 15}h200`} stroke="#17271c26" />{r.map((x) => <rect key={x} x={x} y={2 + i * 15} width="7" height="12" rx="2.500" fill="#dd3b22" />)}</g>)}</svg>
-);
-const ONE = [6, 30, 47, 84, 104, 139, 176];
-/** How sure Gemini is, and the line it has to pass. */
-const Sure = ({ v }: { v: number }) => <div className="sure" aria-hidden><i style={{ width: `${v}%`, background: v >= 90 ? "#17271c" : "#17271c59" }} /><u style={{ left: "90%" }} /></div>;
-
+/** Two videos with two titles. People say the same words in both. */
+const Clip = ({ title }: { title: string }) => <div className="clip"><p><SameVideo />{title}</p><p><mark>“I was there last night with my brother…”</mark></p></div>;
 const STEPS: { job: string; model: string; also?: string; does: string; show?: ReactNode }[] = [
   { job: "Prepare", model: "gemini-helium", does: "It turns your story into searches. For a protest in Paris, it searches in French and in English, with the words of people for and against." },
   {
-    job: "Listen", model: "gemini-transcribe-1", also: "gemini-3.5-flash-lite for YouTube", does: "It turns speech into text, with the time of each word. The time tells us if people share a sound or a script.",
-    show: <><p className="soft">Each line is a video. Each mark is a word.</p><div className="pair">
-      <div><Times rows={[ONE, ONE, ONE]} /><p><b>Same timing</b> People reuse one sound. This is normal.</p></div>
-      <div><Times rows={[ONE, [2, 22, 58, 76, 120, 148, 186], [14, 40, 54, 95, 112, 158, 170]]} /><p><b>Different timing</b> Several people read the same text aloud.</p></div>
-    </div></>,
+    job: "Listen", model: "gemini-transcribe-1", also: "gemini-3.5-flash-lite for YouTube", does: "It writes down what people say in each video. So we compare the words people say, not only the titles.",
+    show: <><div className="pair"><Clip title="My evening in town" /><Clip title="Please watch this" /></div><p className="soft">Two different titles, but the same words in the video.</p></>,
   },
   { job: "Compare", model: "gemini-embedding-2", does: "It turns texts and pictures into numbers. Close numbers mean close posts, even in two languages." },
-  {
-    job: "Check", model: "gemini-decision-2", does: "It takes two close posts and answers one question, for example “Is it the same video?” It gives a score. Under 90%, the answer is no.",
-    show: <div className="pair">
-      <div><Sure v={97} /><p><b>97% sure</b> We keep it.</p></div>
-      <div><Sure v={71} /><p><b>71% sure</b> We drop it.</p></div>
-    </div>,
-  },
+  { job: "Check", model: "gemini-decision-2", does: "It takes two close posts and answers one question, for example “Is it the same video?” It gives a score. Under 90%, the answer is no." },
   { job: "Follow", model: "gemini-helium", does: "It takes the text of a group and searches for more copies on its own. It also looks for a newspaper that wrote it first." },
 ];
 
