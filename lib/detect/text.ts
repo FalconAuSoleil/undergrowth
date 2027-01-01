@@ -34,7 +34,7 @@ export interface Overlap {
  * Signatures such as "Subscribe to our channel…" are learnt per author and removed first,
  * otherwise a channel would look like a copy of itself.
  */
-export function overlaps(items: { author: string; text: string }[], minWords = 8, minContainment = 0.8): Overlap[] {
+export function overlaps(items: { author: string; text: string }[], minWords = 8, minContainment = 0.8, minJaccard = 0.45): Overlap[] {
   const sets = items.map((i) => shingles(words(i.text)));
 
   const byAuthor = new Map<string, Map<string, number>>();
@@ -75,7 +75,7 @@ export function overlaps(items: { author: string; text: string }[], minWords = 8
     const containment = c / small;
     const jaccard = c / (sets[a].size + sets[b].size - c);
     // A short line quoted inside a long article is a quotation, not a copy.
-    if (containment >= minContainment && jaccard >= 0.45) out.push({ a, b, containment, jaccard });
+    if (containment >= minContainment && jaccard >= minJaccard) out.push({ a, b, containment, jaccard });
   }
   return out;
 }
@@ -87,10 +87,4 @@ export function matcher(keywords: string[]): (text: string) => boolean {
     const t = ` ${words(text).join(" ")}`;
     return keys.some((k) => t.includes(` ${k}`));
   };
-}
-
-/** How many different keywords a text contains. Used to pick the example that is most about the story, never to accuse. */
-export function relevance(keywords: string[]): (text: string) => number {
-  const each = keywords.map((k) => matcher([k]));
-  return (text) => each.reduce((n, m) => n + (m(text) ? 1 : 0), 0);
 }

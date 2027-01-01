@@ -39,6 +39,6 @@ vec2 wind(vec2 p){
 /* Night falls when we go underground: same scene, moonlight. */
 vec3 moonlit(vec3 c){ float l = dot(c, vec3(.3,.55,.15)); return mix(c, mix(vec3(l), c, .35)*vec3(.20,.34,.50), uDig); }`;
 
-/** One warm colour per publisher. The order is arbitrary and means nothing. */
-export const TINTS: [number, number, number][] = [[1.0, 0.2, 0.12], [1.0, 0.56, 0.05], [0.86, 0.16, 0.46], [0.5, 0.2, 0.78], [1.0, 0.42, 0.3], [0.95, 0.8, 0.55]];
+/** One colour per group. The order is arbitrary and means nothing. Yellow is for the sunflowers. */
+export const TINTS: [number, number, number][] = [[1.0, 0.16, 0.12], [0.6, 0.22, 0.86], [1.0, 0.36, 0.62], [0.2, 0.42, 1.0], [1.0, 0.95, 0.9], [0.78, 0.06, 0.34]];
 export const tint = (i: number) => TINTS[i % TINTS.length];

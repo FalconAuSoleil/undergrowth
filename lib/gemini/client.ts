@@ -3,7 +3,7 @@ import { z } from "zod";
 
 /** Reasoning, video, tools: one call at a time matters. */
 export const THINKER = "gemini-helium";
-/** Reading thousands of short posts: speed and price matter. */
+/** Reading and listening to hundreds of posts: speed and price matter. */
 export const READER = "gemini-3.5-flash-lite";
 
 let client: GoogleGenAI | null = null;
@@ -13,12 +13,14 @@ export function gemini(): GoogleGenAI {
   return (client ??= new GoogleGenAI({ apiKey, ...(process.env.GEMINI_BASE_URL ? { httpOptions: { baseUrl: process.env.GEMINI_BASE_URL } } : {}) }));
 }
 
-type Part = { type: "text"; text: string } | { type: "video"; uri: string };
+export type Part =
+  | { type: "text"; text: string }
+  | { type: "video"; uri?: string; data?: string; mime_type?: string; processing?: { type: "static"; content_layers: string[]; end_offset: string } };
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** What to tell a visitor when Gemini says no. Never the raw error: it can carry request details. */
 export function friendly(e: unknown): string {
-  if (!process.env.GEMINI_API_KEY) return "Gemini is not connected on this site yet. You can still open the two examples.";
+  if (!process.env.GEMINI_API_KEY) return "Gemini is not connected on this site yet. You can still open the examples.";
   const status = (e as { status?: number }).status;
   if (status === 429) return "Gemini is getting too many questions right now. Try again in a minute.";
   if (status === 401 || status === 402 || status === 403) return "Gemini refused the request: this site has a problem with its key.";

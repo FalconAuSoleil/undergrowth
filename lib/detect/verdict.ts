@@ -1,27 +1,23 @@
-import type { Actor, Post, Root, Verdict } from "../types";
+import type { Field, Verdict } from "../types";
+import { big, total } from "../words";
 
 /** Below this, there are too few posts to say anything. */
-const MIN = 40;
-/**
- * Some publishers post about everything, fireworks included. Under this share, the headline does not mention them:
- * the connected posts are still counted and still shown.
- */
-const NOTABLE = 0.06;
+const MIN = 25;
+/** Under this share, the headline does not mention the groups. They are still counted and still shown. */
+const NOTABLE = 0.05;
 
-/**
- * Counts, never causes. The result says how many posts are connected. It does not say why, who started the story,
- * or that anyone is responsible. It also never becomes "x % of the internet": we look on purpose in some channels.
- */
-export function judge(posts: Post[], roots: Root[], _actors: Actor[] = []): Verdict {
-  const held = new Set(roots.flatMap((r) => r.postIds));
-  const connected = held.size;
-  const press = posts.filter((p) => p.platform === "press" && !held.has(p.id)).length;
-  const separate = posts.length - connected - press;
-  const all = separate + connected;
-  const base = { separate, connected, press };
+/** Counts, never causes. It says how many posts share their words. It does not say why, or that anyone is responsible. */
+export function judge(posts: Field["posts"], groups: Pick<Field["groups"][number], "postIds">[]): Verdict {
+  const held = new Set(groups.flatMap((g) => g.postIds));
+  const press = posts.filter((p) => p.platform === "press").length;
+  const all = posts.length - press;
+  const same = held.size;
+  const base = { own: all - same, same, press };
+  const views = total(posts.map((p) => p.views));
+  const sentence = `We found ${all.toLocaleString("en-US")} ${all === 1 ? "post" : "posts"} on social networks.${views ? ` People watched them ${big(views)} times.` : ""}`;
 
-  if (all < MIN) return { ...base, kind: "thin", headline: "Too few posts to tell", sentence: `We found only ${all} posts. Try a bigger story.` };
-  if (connected / all >= 0.5) return { ...base, kind: "connected", headline: "Many of these posts are connected", sentence: "Connected means the same text or the same publisher. That can be normal." };
-  if (connected >= 5 && connected / all >= NOTABLE) return { ...base, kind: "mixed", headline: "Most posts are separate. Some are connected.", sentence: "Connected means the same text or the same publisher. It does not mean fake." };
-  return { ...base, kind: "separate", headline: "Almost all posts are separate", sentence: "It looks like many different people, each with their own words." };
+  if (all < MIN) return { ...base, kind: "thin", headline: "Too few posts to tell", sentence };
+  if (same / all >= 0.5) return { ...base, kind: "same", headline: "Many posts use the same words", sentence };
+  if (same / all >= NOTABLE) return { ...base, kind: "mixed", headline: "Most people use their own words. Some share the same text.", sentence };
+  return { ...base, kind: "own", headline: "People use their own words", sentence };
 }

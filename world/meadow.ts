@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { COMMON, tint } from "./glsl";
-import { height, type Layout, random } from "./layout";
+import { height, type Layout, R, random, type Spot } from "./layout";
 
 export type Uniforms = Record<string, THREE.IUniform>;
 
@@ -35,27 +35,19 @@ function instanced(base: THREE.BufferGeometry, count: number, attrs: Record<stri
   return g;
 }
 
-/** Wild grass: each separate post is a tuft. One meadow, one family of greens, and no two blades alike. */
-export function wildGrass(l: Layout, uniforms: Uniforms, budget: number): THREE.Mesh {
+/** Grass is only the ground. It stands for nothing: every flower is a post, and no blade is. */
+export function grass(l: Layout, uniforms: Uniforms, count: number): THREE.Mesh {
   const rnd = random(21);
-  const per = Math.max(10, Math.min(170, Math.round(budget / Math.max(1, l.wild.length))));
-  const count = l.wild.length * per;
   const place = new Float32Array(count * 4);
   const shape = new Float32Array(count * 4);
   const meta = new Float32Array(count * 3);
-  const spread = Math.min(0.8, l.spacing * 1.05);
-  let k = 0;
-  l.wild.forEach((s, i) => {
-    const vigour = 0.78 + rnd() * 0.5;
-    const own = rnd();
-    for (let b = 0; b < per; b++, k++) {
-      const a = rnd() * Math.PI * 2;
-      const q = Math.sqrt(rnd()) * spread;
-      place.set([s.x + Math.cos(a) * q, s.z + Math.sin(a) * q, rnd() * Math.PI * 2, 0.2 + rnd() * 0.8], k * 4);
-      shape.set([(0.26 + rnd() * rnd() * 0.5) * vigour * (1 - 0.3 * (q / spread)), 0.013 + rnd() * 0.014, own * 0.45 + rnd() * 0.55, rnd()], k * 4);
-      meta.set([s.birth, i, rnd()], k * 3);
-    }
-  });
+  for (let k = 0; k < count; k++) {
+    const a = rnd() * Math.PI * 2;
+    const q = Math.sqrt(rnd()) * R * 1.005;
+    place.set([Math.cos(a) * q, Math.sin(a) * q, rnd() * Math.PI * 2, 0.2 + rnd() * 0.8], k * 4);
+    shape.set([0.16 + rnd() * rnd() * 0.3, 0.013 + rnd() * 0.014, rnd(), rnd()], k * 4);
+    meta.set([-1, -9, rnd()], k * 3);
+  }
   const mat = new THREE.ShaderMaterial({
     uniforms,
     side: THREE.DoubleSide,
@@ -119,8 +111,8 @@ export function wildGrass(l: Layout, uniforms: Uniforms, budget: number): THREE.
   return mesh;
 }
 
-/** News articles: daisies. Visible, useful, and not counted as grass. */
-export function flowers(l: Layout, uniforms: Uniforms): THREE.Mesh {
+/** News articles: daisies. All the same size, because newspapers do not show how many people read them. */
+export function daisies(l: Layout, uniforms: Uniforms): THREE.Mesh {
   const rnd = random(5);
   const petals = 12;
   const pos: number[] = [];
@@ -157,8 +149,8 @@ export function flowers(l: Layout, uniforms: Uniforms): THREE.Mesh {
   const place = new Float32Array(n * 4);
   const meta = new Float32Array(n * 3);
   l.press.forEach((s, i) => {
-    place.set([s.x, s.z, rnd() * 6.28, 0.085 + rnd() * 0.045], i * 4);
-    meta.set([s.birth, l.wild.length + l.tiles.length + i, 0.4 + rnd() * 0.24], i * 3);
+    place.set([s.x, s.z, rnd() * 6.28, 0.15 + rnd() * 0.05], i * 4);
+    meta.set([s.birth, l.own.length + l.tulips.length + i, 0.42 + rnd() * 0.2], i * 3);
   });
   const mesh = new THREE.Mesh(
     instanced(base, n, { iPlace: [place, 4], iMeta: [meta, 3] }),
@@ -233,18 +225,20 @@ function tulip(): THREE.BufferGeometry {
   return mergeGeometries(parts)!;
 }
 
-/** Connected posts: tulips in rows. Same height, same colour, same sway. Nothing wrong with a flower bed, but you can see it is one. */
+/** Never hidden by the grass, whatever its views. */
+export const tulipOf = (s: Spot): number => 0.8 + (s.tall - 0.38) * 0.6;
+
+/** Posts that share the same words: tulips in rows, one colour per group. A tulip grows with its views too. */
 export function tulips(l: Layout, uniforms: Uniforms): THREE.Group {
   const group = new THREE.Group();
-  const n = l.tiles.length;
+  const n = l.tulips.length;
   const place = new Float32Array(n * 4);
   const meta = new Float32Array(n * 3);
   const color = new Float32Array(n * 3);
-  const size = 0.68 * Math.min(1.5, Math.max(0.95, l.tile / 0.27));
-  l.tiles.forEach((s, i) => {
-    place.set([s.x, s.z, s.rot, size], i * 4);
-    meta.set([s.birth, l.wild.length + i, s.root], i * 3);
-    color.set(tint(l.boxes[s.root].actor), i * 3);
+  l.tulips.forEach((s, i) => {
+    place.set([s.x, s.z, s.rot, tulipOf(s)], i * 4);
+    meta.set([s.birth, l.own.length + i, s.group], i * 3);
+    color.set(tint(s.group), i * 3);
   });
   const flowersMesh = new THREE.Mesh(
     instanced(tulip(), n, { iPlace: [place, 4], iMeta: [meta, 3], iColor: [color, 3] }),
@@ -263,7 +257,8 @@ export function tulips(l: Layout, uniforms: Uniforms): THREE.Group {
           float c = cos(iPlace.z), s = sin(iPlace.z);
           vec3 p = position;
           if(aPart > 1.5) p.xz *= mix(.45, 1., open);
-          p *= iPlace.w*up*(1.+hot*.25);
+          /* A tall tulip has a longer stem more than a wider cup. */
+          p *= vec3(mix(1., iPlace.w, .55), iPlace.w, mix(1., iPlace.w, .55))*up*(1.+hot*.25);
           p.xz = mat2(c,s,-s,c)*p.xz;
           /* The whole bed moves as one. */
           float sway = sin(uTime*1.15)*.05+.05;
@@ -300,8 +295,7 @@ export function tulips(l: Layout, uniforms: Uniforms): THREE.Group {
   flowersMesh.frustumCulled = false;
 
   // Tilled earth under each bed, one ridge per row.
-  l.boxes.forEach((b) => {
-    const { rug } = b;
+  l.beds.forEach((rug) => {
     const pad = 0.16;
     const g = new THREE.PlaneGeometry(rug.w + pad * 2, rug.d + pad * 2, Math.min(60, Math.ceil(rug.w * 5) + 2), Math.min(220, rug.rows * 6 + 4));
     g.rotateX(-Math.PI / 2);
@@ -320,7 +314,7 @@ export function tulips(l: Layout, uniforms: Uniforms): THREE.Group {
       p.setXYZ(i, x, height(x, z) + 0.008 + 0.05 * ridge * Math.min(1, edge * 6), z);
     }
     g.setAttribute("aLocal", new THREE.BufferAttribute(local, 2));
-    const birth = Math.min(1, ...l.tiles.filter((t) => t.root === l.boxes.indexOf(b)).map((t) => t.birth));
+    const birth = Math.min(1, ...l.tulips.filter((t) => t.group === rug.group && Math.hypot(t.x - rug.x, t.z - rug.z) < rug.w + rug.d).map((t) => t.birth));
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
       uniforms: { ...uniforms, uBirth: { value: birth } },
       vertexShader: `attribute vec2 aLocal; varying vec2 vL; varying vec3 vW; void main(){ vL = aLocal; vW = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
@@ -337,4 +331,172 @@ export function tulips(l: Layout, uniforms: Uniforms): THREE.Group {
   });
   group.add(flowersMesh);
   return group;
+}
+
+/** One sunflower head, one unit wide, looking along +y. aKind: 1 petal, 2 disc. aT: from the heart to the tip. */
+function head(): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const t: number[] = [];
+  const kind: number[] = [];
+  const idx: number[] = [];
+  for (let ring = 0; ring < 2; ring++) for (let p = 0; p < 15; p++) {
+    const a = ((p + ring * 0.5) / 15) * Math.PI * 2;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    const len = ring ? 0.94 : 1;
+    const o = pos.length / 3;
+    for (const [r, side, y] of [[0.3, 0.055, 0], [0.3, -0.055, 0], [0.62, 0.125, 0.07], [0.62, -0.125, 0.07], [0.86, 0.08, 0.05], [0.86, -0.08, 0.05], [1, 0, -0.03]]) {
+      pos.push(c * r * len - s * side, y + ring * 0.045, s * r * len + c * side);
+      nor.push(-s * side * 3.2, 1, c * side * 3.2);
+      t.push((r - 0.3) / 0.7);
+      kind.push(1);
+    }
+    idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4, o + 3, o + 5, o + 4, o + 4, o + 5, o + 6);
+  }
+  const rings = [[0.02, 0.15], [0.16, 0.14], [0.29, 0.1], [0.38, 0.02]];
+  const o = pos.length / 3;
+  rings.forEach(([r, y], j) => {
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      pos.push(Math.cos(a) * r, y, Math.sin(a) * r);
+      nor.push(Math.cos(a) * r * 1.6, 1, Math.sin(a) * r * 1.6);
+      t.push(r / 0.38);
+      kind.push(2);
+      if (j < 3) { const k = (i + 1) % 16; idx.push(o + j * 16 + i, o + j * 16 + k, o + (j + 1) * 16 + i, o + j * 16 + k, o + (j + 1) * 16 + k, o + (j + 1) * 16 + i); }
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute("aT", new THREE.Float32BufferAttribute(t, 1));
+  g.setAttribute("aKind", new THREE.Float32BufferAttribute(kind, 1));
+  g.setIndex(idx);
+  return g;
+}
+
+/** Stem and leaves, one unit high. aKind 0. */
+function stalk(): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const t: number[] = [];
+  const idx: number[] = [];
+  for (let j = 0; j <= 5; j++) for (let i = 0; i <= 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    pos.push(Math.cos(a), j / 5, Math.sin(a)); nor.push(Math.cos(a), 0, Math.sin(a)); t.push(-1);
+    if (i < 5 && j < 5) { const q = j * 6 + i; idx.push(q, q + 1, q + 6, q + 1, q + 7, q + 6); }
+  }
+  for (const [at, turn, size] of [[0.3, 0.3, 0.3], [0.45, 2.5, 0.27], [0.62, 4.4, 0.2]]) {
+    const o = pos.length / 3;
+    for (let j = 0; j <= 4; j++) for (const side of [-1, 0, 1]) {
+      const u = j / 4;
+      const r = size * u;
+      const w = size * 0.42 * Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.88)) * side;
+      pos.push(Math.cos(turn) * r - Math.sin(turn) * w, at + size * (0.5 * u - 0.75 * u * u) + Math.abs(side) * 0.02, Math.sin(turn) * r + Math.cos(turn) * w);
+      nor.push(-Math.sin(turn) * side * 0.3, 1, Math.cos(turn) * side * 0.3);
+      t.push(u);
+      if (j < 4 && side < 1) { const q = o + j * 3 + side + 1; idx.push(q, q + 1, q + 3, q + 1, q + 4, q + 3); }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute("aT", new THREE.Float32BufferAttribute(t, 1));
+  g.setAttribute("aKind", new THREE.Float32BufferAttribute(t.map(() => 0), 1));
+  g.setIndex(idx);
+  return g;
+}
+
+/** From lemon to rust: no two people say it the same way. */
+const SUNS: [number, number, number][] = [[1.0, 0.72, 0.05], [1.0, 0.6, 0.03], [1.0, 0.82, 0.22], [0.98, 0.46, 0.04], [1.0, 0.88, 0.5], [0.82, 0.3, 0.05]];
+
+/** How wide a sunflower is for its height. Also used to find the flower under the pointer. */
+export const headOf = (s: Spot, spacing: number): number => Math.min(0.13 + s.tall * 0.22, 0.42 + spacing * 0.42);
+
+/** Posts with their own words: sunflowers. The more people saw the post, the taller it stands. */
+export function sunflowers(l: Layout, uniforms: Uniforms): THREE.Mesh {
+  const rnd = random(33);
+  const n = l.own.length;
+  const place = new Float32Array(n * 4);
+  const meta = new Float32Array(n * 4);
+  const color = new Float32Array(n * 3);
+  l.own.forEach((s, i) => {
+    place.set([s.x, s.z, s.rot, s.tall * (0.92 + rnd() * 0.16)], i * 4);
+    meta.set([s.birth, i, headOf(s, l.spacing), rnd()], i * 4);
+    const c = SUNS[Math.floor(rnd() ** 1.5 * SUNS.length)];
+    const k = 0.9 + rnd() * 0.15;
+    color.set([c[0] * k, c[1] * k, c[2] * k], i * 3);
+  });
+  const mesh = new THREE.Mesh(
+    instanced(mergeGeometries([stalk(), head()])!, n, { iPlace: [place, 4], iMeta: [meta, 4], iColor: [color, 3] }),
+    new THREE.ShaderMaterial({
+      uniforms,
+      side: THREE.DoubleSide,
+      vertexShader: /* glsl */ `
+        ${COMMON}
+        attribute vec4 iPlace; attribute vec4 iMeta; attribute vec3 iColor; attribute float aT; attribute float aKind;
+        varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vT; varying float vKind; varying float vSun; varying vec2 vDisc;
+        void main(){
+          float k = clamp((uNow*1.04-iMeta.x)/.035, 0., 1.);
+          float up = k*k*(3.-2.*k), open = smoothstep(.5, 1., k);
+          up *= 1.+.12*sin(up*3.14159);
+          float hot = step(abs(iMeta.y-uHover), .5);
+          float tall = iPlace.w*up*(1.+hot*.12);
+          float c = cos(iPlace.z), s = sin(iPlace.z);
+          vec3 foot = vec3(iPlace.x, ground(iPlace.xy), iPlace.y);
+          vec2 w = wind(iPlace.xy);
+          vec2 lean = w*.16 + vec2(c,s)*.07;
+          /* Flowers turn to the visitor, a little. */
+          vec3 to = cameraPosition-foot;
+          vec3 look = normalize(vec3(0.,.62,0.)+normalize(vec3(to.x,0.,to.z)+1e-4)*.9+vec3(c,0.,s)*.28+vec3(w.x,0.,w.y)*.25);
+          vec3 pos, n;
+          if(aKind < .5){
+            vec3 p = position;
+            if(aT < 0.) p.xz *= max((.018+.012*iPlace.w)*(1.-.35*p.y), .7*uPixel*distance(cameraPosition, foot));
+            else p.xz *= mix(1., tall, .6);
+            p.xz = mat2(c,s,-s,c)*p.xz;
+            n = normal; n.xz = mat2(c,s,-s,c)*n.xz;
+            pos = foot+vec3(p.x, p.y*tall, p.z);
+            pos.xz += lean*p.y*p.y*tall;
+          } else {
+            vec3 x = normalize(cross(vec3(0.,1.,0.), look)), z = cross(x, look);
+            float size = iMeta.z*mix(.25, 1., open)*up*(1.+hot*.35);
+            float a = iMeta.w*6.28, ca = cos(a), sa = sin(a);
+            vec3 p = position; p.xz = mat2(ca,sa,-sa,ca)*p.xz;
+            vec3 q = normal; q.xz = mat2(ca,sa,-sa,ca)*q.xz;
+            /* A closed bud opens. */
+            p.y += (1.-open)*length(p.xz)*.9;
+            pos = foot+vec3(lean.x,1.,lean.y)*tall + (x*p.x+look*p.y+z*p.z)*size;
+            n = x*q.x+look*q.y+z*q.z;
+          }
+          vN = n; vW = pos; vT = aT; vKind = aKind; vDisc = position.xz;
+          vec3 green = mix(vec3(.07,.17,.04), vec3(.22,.40,.12), aT < 0. ? position.y : aT);
+          vec3 petal = mix(iColor*vec3(.80,.52,.5), min(iColor*1.06+vec3(0.,.03,.02), vec3(1.1)), smoothstep(0.,.7,aT));
+          vCol = aKind < .5 ? green : petal;
+          vCol = mix(vCol, vec3(1.3,1.25,1.0), hot*.25);
+          vSun = 1.-.35*clouds(iPlace.xy);
+          gl_Position = projectionMatrix*viewMatrix*vec4(pos,1.);
+        }`,
+      fragmentShader: /* glsl */ `
+        ${COMMON}
+        varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vT; varying float vKind; varying float vSun; varying vec2 vDisc;
+        void main(){
+          vec3 v = normalize(cameraPosition-vW);
+          vec3 n = normalize(vN); if(dot(n,v) < 0.) n = -n;
+          vec3 base = vCol;
+          if(vKind > 1.5){
+            /* Seeds in a spiral. */
+            float r = length(vDisc), a = atan(vDisc.y, vDisc.x);
+            float seeds = sin(a*13.+r*52.)*sin(a*21.-r*40.);
+            base = mix(vec3(.10,.05,.02), vec3(.36,.19,.05), smoothstep(.1,.38,r)) * (1.+.35*seeds);
+          }
+          float d = max(dot(n, uSun), 0.), through = max(dot(-n, uSun), 0.);
+          vec3 c = base*(vec3(.50,.53,.58) + vec3(1.05,.96,.80)*d*vSun + vec3(.95,.72,.35)*through*vSun*(vKind < 1.5 ? .75 : .1));
+          c *= mix(1., .72, uFocus*(1.-uDig));
+          gl_FragColor = vec4(moonlit(c), 1.);
+        }`,
+    }),
+  );
+  mesh.frustumCulled = false;
+  return mesh;
 }

@@ -2,16 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Field, GrowEvent, Post } from "@/lib/types";
+import { NAME, tiny } from "@/lib/words";
 import type { Pin, World } from "@/world/world";
 import { lines, useGuide } from "./useGuide";
-import { Evidence } from "./Evidence";
+import { GroupCard } from "./GroupCard";
 import { How } from "./How";
-import { Daisy, Grass, Tulip } from "./icons";
+import { Daisy, Sunflower, Tulip } from "./icons";
 import type { CaseCard } from "./types";
 
 type Scene = "home" | "growing" | "field" | "under";
 
 const n = (v: number) => v.toLocaleString("en-US");
+/** The island before the first search: grass and sky. */
+const EMPTY: Field = { slug: "empty", plan: { topic: "", title: "", context: "", languages: [], queries: [], hashtags: [], from: 0, to: 0 }, collectedAt: 0, posts: [], stories: [], groups: [], networks: [], dropped: 0, verdict: { kind: "thin", headline: "", sentence: "", own: 0, same: 0, press: 0 } };
 const when = (t: number) => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 
 export function App({ cases }: { cases: CaseCard[] }) {
@@ -23,13 +26,12 @@ export function App({ cases }: { cases: CaseCard[] }) {
   const how = useRef<HTMLDialogElement>(null);
   const [scene, setScene] = useState<Scene>("home");
   const [field, setField] = useState<Field | null>(null);
-  const [root, setRoot] = useState<string | null>(null);
+  const [group, setGroup] = useState<string | null>(null);
   const [topic, setTopic] = useState("");
   const [say, setSay] = useState("");
   const [trouble, setTrouble] = useState<string | null>(null);
-  const [tip, setTip] = useState<{ post: Post; wired: boolean; x: number; y: number } | null>(null);
+  const [tip, setTip] = useState<{ post: Post; same: boolean; x: number; y: number } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [story, setStory] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   const shown = useRef<Field | null>(null);
@@ -44,7 +46,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
     const el = canvas.current!;
     const onResize = () => w?.resize();
     (async () => {
-      const [{ World: W }, first] = await Promise.all([import("@/world/world"), fetch(`/cases/${cases[0].slug}.json`).then((r) => r.json() as Promise<Field>)]);
+      const [{ World: W }, first] = await Promise.all([import("@/world/world"), cases[0] ? fetch(`/cases/${cases[0].slug}.json`).then((r) => r.json() as Promise<Field>) : EMPTY]);
       if (dead) return;
       const small = window.innerWidth < 820;
       w = new W(el, { blades: small ? 55_000 : 120_000 });
@@ -68,6 +70,8 @@ export function App({ cases }: { cases: CaseCard[] }) {
       const el = host.querySelector<HTMLElement>(`[data-pin="${CSS.escape(p.id)}"]`);
       if (!el) continue;
       el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+      el.style.setProperty("--stem", `${p.stem.toFixed(1)}px`);
+      el.style.zIndex = String(Math.round(p.y));
       el.classList.toggle("off", !p.visible);
     }
     const list = sortedRef.current;
@@ -83,19 +87,19 @@ export function App({ cases }: { cases: CaseCard[] }) {
     if (!w) return;
     shown.current = f;
     setField(f);
-    setRoot(null);
+    setGroup(null);
     setTip(null);
     setTrouble(null);
     setScene("growing");
     w.load(f);
     w.overview();
-    w.setOffset(window.innerWidth < 820 ? 0 : 0.16, window.innerWidth < 820 ? -0.14 : -0.055);
+    w.setOffset(window.innerWidth < 820 ? 0 : 0.175, window.innerWidth < 820 ? -0.14 : -0.055);
     w.grow(9, () => setScene("field"));
   }, []);
 
   const openCase = async (slug: string) => {
     const f = shown.current?.slug === slug ? shown.current : ((await (await fetch(`/cases/${slug}.json`)).json()) as Field);
-    setSay("Each plant is one real post.");
+    setSay("Each flower is one real post.");
     open(f);
   };
 
@@ -116,7 +120,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
         if (e.type === "field") got = e.field;
       }
       if (!got) throw new Error("The search stopped before the end. Try again.");
-      setSay("Each plant is one real post.");
+      setSay("Each flower is one real post.");
       open(got);
     } catch (e) {
       setTrouble((e as Error).message);
@@ -125,30 +129,29 @@ export function App({ cases }: { cases: CaseCard[] }) {
     }
   };
 
-  const surface = useCallback(() => { setRoot(null); setStory(null); setScene("field"); world.current?.overview(); }, []);
-  const under = useCallback(() => { setRoot(null); setStory(null); setTip(null); setScene("under"); world.current?.underground(); }, []);
-  const showRoot = useCallback((id: string, below = true) => {
+  const surface = useCallback(() => { setGroup(null); setScene("field"); world.current?.overview(); }, []);
+  const under = useCallback(() => { setGroup(null); setTip(null); setScene("under"); world.current?.underground(); }, []);
+  const showGroup = useCallback((id: string) => {
     setTip(null);
-    setStory(null);
-    setRoot(id);
-    setScene(below ? "under" : "field");
-    world.current?.focusRoot(id, below);
+    setGroup(id);
+    setScene("under");
+    world.current?.focusGroup(id);
   }, []);
-  const home = () => { setScene("home"); setField(null); setRoot(null); setStory(null); setAsking(false); setTip(null); guide.reset(); world.current?.setNow(1); world.current?.hero(); world.current?.setOffset(window.innerWidth < 820 ? 0 : 0.1, window.innerWidth < 820 ? 0.16 : 0.2); };
+  const home = () => { setScene("home"); setField(null); setGroup(null); setAsking(false); setTip(null); guide.reset(); world.current?.setNow(1); world.current?.hero(); world.current?.setOffset(window.innerWidth < 820 ? 0 : 0.1, window.innerWidth < 820 ? 0.16 : 0.2); };
 
   const guide = useGuide(field, {
-    surface, under, showRoot,
-    showStory: (id) => { setRoot(null); setStory(id); setScene("field"); world.current?.focusStory(id); },
-    showPost: (id) => { setRoot(null); setStory(null); setScene("field"); world.current?.focusPost(id); },
+    surface, under, showGroup,
+    showNetwork: (id) => { setGroup(null); setScene("field"); world.current?.focusPlot(id); },
+    showPost: (id) => { setGroup(null); setScene("field"); world.current?.focusPost(id); },
     replay: () => { surface(); world.current?.grow(7); },
   });
 
   // The evidence card takes the right side: the world steps aside.
   useEffect(() => {
     if (scene === "home" || scene === "growing") return;
-    if (window.innerWidth < 820) { world.current?.setOffset(0, root ? -0.24 : scene === "under" ? -0.2 : -0.19); return; }
-    world.current?.setOffset(root ? -0.07 : 0.16, root ? -0.13 : scene === "under" ? -0.05 : -0.055);
-  }, [root, scene]);
+    if (window.innerWidth < 820) { world.current?.setOffset(0, group ? -0.24 : scene === "under" ? -0.2 : -0.19); return; }
+    world.current?.setOffset(group ? -0.07 : scene === "under" ? 0.145 : 0.175, group ? -0.13 : scene === "under" ? -0.05 : -0.055);
+  }, [group, scene]);
 
   // Drag to turn, wheel to zoom, tap to read.
   const press = useRef<{ x: number; y: number; moved: number } | null>(null);
@@ -167,25 +170,25 @@ export function App({ cases }: { cases: CaseCard[] }) {
     const hit = w.pick(e.clientX, e.clientY);
     w.hover(hit?.spot ?? null);
     canvas.current!.classList.toggle("hit", !!hit);
-    setTip(hit?.spot ? { post: hit.spot.post, wired: !!hit.root, x: e.clientX, y: e.clientY } : null);
+    setTip(hit?.spot ? { post: hit.spot.post, same: !!hit.group, x: e.clientX, y: e.clientY } : null);
   };
   const onUp = (e: React.PointerEvent) => {
     const p = press.current;
     press.current = null;
     if (!p || p.moved > 6 || scene === "home" || scene === "growing") return;
     const hit = world.current?.pick(e.clientX, e.clientY);
-    if (hit?.root) showRoot(hit.root, true);
-    else if (hit?.spot) setTip({ post: hit.spot.post, wired: false, x: e.clientX, y: e.clientY });
+    if (hit?.group) showGroup(hit.group);
+    else if (hit?.spot) setTip({ post: hit.spot.post, same: false, x: e.clientX, y: e.clientY });
   };
 
-  const actorOf = (id: string) => field?.actors.find((a) => a.id === id);
-  const active = field?.roots.find((r) => r.id === root);
+  const active = field?.groups.find((g) => g.id === group);
+  const groups = field?.groups.length ?? 0;
 
   return (
     <main className={`stage ${scene === "under" ? "under" : ""}`}>
       <canvas
         ref={canvas}
-        aria-label="A floating island in 3D. Each plant is one public post."
+        aria-label="A floating island in 3D. Each flower is one public post."
         onPointerDown={(e) => { press.current = { x: e.clientX, y: e.clientY, moved: 0 }; (e.target as HTMLElement).setPointerCapture(e.pointerId); }}
         onPointerMove={onMove}
         onPointerUp={onUp}
@@ -193,17 +196,12 @@ export function App({ cases }: { cases: CaseCard[] }) {
         onWheel={(e) => world.current?.zoom(Math.exp(e.deltaY * 0.0009))}
       />
 
-      <div ref={pinBox}>
-        {field && scene === "field" && field.stories.filter((s) => s.id === story).map((s) => (
-          <div key={s.id} className="pin story off" data-pin={s.id}><div>{s.title}<small>{many(s.postIds.length)}</small></div></div>
+      <div className="pins" ref={pinBox}>
+        {field && (scene === "field" || scene === "growing") && field.networks.filter((v) => v.posts).map((v) => (
+          <div key={v.platform} className="pin plot off" data-pin={v.platform}><div>{NAME[v.platform]}<small>{v.views ? `${tiny(v.views)} views` : v.likes ? `${tiny(v.likes)} likes` : `${n(v.posts)} ${v.platform === "press" ? "articles" : "posts"}`}</small></div></div>
         ))}
-        {field && scene === "under" && field.actors.map((a) => (
-          <div key={a.id} className="pin actor off" data-pin={a.id}>
-            <button onClick={() => { const r = [...field.roots].filter((x) => x.actorId === a.id).sort((x, y) => y.postIds.length - x.postIds.length)[0]; if (r) showRoot(r.id); }}>
-              {a.name}
-              <small>{many(field.roots.filter((r) => r.actorId === a.id).reduce((v, r) => v + r.postIds.length, 0))}</small>
-            </button>
-          </div>
+        {field && scene === "under" && field.groups.map((g) => (
+          <div key={g.id} className="pin group off" data-pin={g.id}><button onClick={() => showGroup(g.id)}>{g.name}<small>{n(g.postIds.length)} posts</small></button></div>
         ))}
       </div>
 
@@ -218,16 +216,16 @@ export function App({ cases }: { cases: CaseCard[] }) {
       {scene === "home" && (
         <section className="panel home rise">
           <h1>Who is really talking about this?</h1>
-          <p className="lede">Type a news story. Each public post we find becomes a plant.</p>
+          <p className="lede">Type a news story. Each post on TikTok, Instagram, YouTube and Facebook becomes a flower.</p>
           <form className="ask" onSubmit={(e) => { e.preventDefault(); void growLive(topic); }}>
             <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="A protest, a rumour, a YouTube link…" aria-label="News story to search" maxLength={300} disabled={busy} />
             <button className="btn" disabled={busy || !topic.trim()}>{busy ? "Searching…" : "Search"}</button>
           </form>
-          {trouble && <p className="say" role="alert">{trouble}</p>}
+          {trouble && <p className="say paper" role="alert">{trouble}</p>}
           {busy ? (
-            <ol className="log" role="status">{log.map((l, i) => <li key={i} className={i === log.length - 1 ? "now" : ""}>{l}</li>)}</ol>
+            <ol className="log paper" role="status">{log.map((l, i) => <li key={i} className={i === log.length - 1 ? "now" : ""}>{l}</li>)}</ol>
           ) : (
-            <div className="chips"><span>Or try one of these:</span>{cases.map((c) => <button key={c.slug} className="link" onClick={() => void openCase(c.slug)}>{c.title}</button>)}</div>
+            cases.length > 0 && <div className="chips"><span>Or try one of these:</span>{cases.map((c) => <button key={c.slug} className="link" onClick={() => void openCase(c.slug)}>{c.title}</button>)}</div>
           )}
         </section>
       )}
@@ -246,42 +244,41 @@ export function App({ cases }: { cases: CaseCard[] }) {
               <h2>{field.verdict.headline}</h2>
               <p className="lede">{field.verdict.sentence}</p>
               <ul className="tally">
-                <li><Grass /><span><b>{n(field.verdict.separate)}</b> separate</span></li>
-                <li><Tulip /><span><b>{n(field.verdict.connected)}</b> connected</span></li>
+                <li><Sunflower /><span><b>{n(field.verdict.own)}</b> own words</span></li>
+                <li><Tulip /><span><b>{n(field.verdict.same)}</b> same words</span></li>
                 <li><Daisy /><span><b>{n(field.verdict.press)}</b> news</span></li>
               </ul>
-              {field.cleared.length > 0 && <p className="note">Gemini found a normal reason for {n(field.cleared.reduce((a, c) => a + c.postIds.length, 0))} more: {field.cleared[0].explanation}</p>}
             </>
           )}
           <div className="row">
-            <button className={`btn ${field.roots.length ? "wire" : ""}`} onClick={under}>Look underground</button>
-            {guide.question && <button className="link" onClick={() => { guide.reset(); surface(); }}>Back to the result</button>}
+            <button className={`btn ${groups ? "wire" : ""}`} onClick={under}>Look underground</button>
+            {guide.question && <button className="btn plain" onClick={() => { guide.reset(); surface(); }}>Back to the result</button>}
           </div>
         </section>
       )}
 
       {scene === "under" && field && (
-        <section className="panel rise" key={`u${guide.question ?? ""}${root ? 1 : 0}`}>
-          {guide.question ? <Answer guide={guide} /> : root ? null : (
+        <section className="panel rise" key={`u${guide.question ?? ""}${group ? 1 : 0}`}>
+          {guide.question ? <Answer guide={guide} /> : group ? null : (
             <>
-              <h2>{field.roots.length ? "Connected posts share a root" : "Nothing is connected here"}</h2>
-              <p className="lede">{field.roots.length ? "White roots are separate posts. Click a coloured bulb to see why posts are connected." : "Every post we found has its own root."}</p>
+              <h2>{groups ? "Same words, same root" : "No shared roots here"}</h2>
+              <p className="lede">{groups ? "Each bulb is one text that several accounts posted. Click one to read it." : "Every post we found has its own words."}</p>
             </>
           )}
           <div className="row">
             <button className="btn" onClick={surface}>Back to the surface</button>
-            {root && <button className="link" onClick={under}>See all roots</button>}
+            {group && <button className="btn plain" onClick={under}>See all roots</button>}
           </div>
         </section>
       )}
 
-      {active && field && <Evidence root={active} actor={actorOf(active.actorId)!} field={field} onClose={() => (scene === "under" ? under() : surface())} />}
+      {active && field && <GroupCard group={active} field={field} onClose={under} />}
 
       {field && (scene === "field" || scene === "under") && (
         <div className="foot">
           {(asking || guide.question) ? (<>
           {!guide.question && (
-            <div className="hints">{["Which posts are connected?", "Could you be wrong?"].map((q) => <button key={q} onClick={() => void guide.ask(q)}>{q}</button>)}</div>
+            <div className="hints">{["Who was seen the most?", "Could you be wrong?"].map((q) => <button key={q} onClick={() => void guide.ask(q)}>{q}</button>)}</div>
           )}
           <form className="ask" onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget; const q = new FormData(f).get("q") as string; if (q.trim()) { f.reset(); void guide.ask(q.trim()); } }}>
             <input name="q" autoFocus placeholder="Ask about this story" aria-label="Ask a question about this story" maxLength={300} autoComplete="off" />
@@ -291,32 +288,30 @@ export function App({ cases }: { cases: CaseCard[] }) {
         </div>
       )}
 
-      {tip && <Tip {...tip} story={field?.stories.find((s) => s.postIds.includes(tip.post.id))?.title} />}
+      {tip && <Tip {...tip} />}
       <How ref={how} field={field} />
     </main>
   );
 }
 
-const many = (v: number) => `${n(v)} ${v === 1 ? "post" : "posts"}`;
-
 function Answer({ guide }: { guide: ReturnType<typeof useGuide> }) {
   return (
-    <div role="status">
+    <div role="status" className="paper">
       <p className="say" style={{ marginTop: 0, marginBottom: 8 }}>{guide.question}</p>
       <p className="answer">{guide.answer || guide.doing || "Looking…"}</p>
     </div>
   );
 }
 
-function Tip({ post, wired, x, y, story }: { post: Post; wired: boolean; x: number; y: number; story?: string }) {
+function Tip({ post, same, x, y }: { post: Post; same: boolean; x: number; y: number }) {
   const left = Math.min(x + 18, (typeof window === "undefined" ? 1200 : window.innerWidth) - 350);
   const above = y > (typeof window === "undefined" ? 800 : window.innerHeight) * 0.6;
   return (
     <div className="tip" style={{ transform: `translate(${left}px, ${y + (above ? -18 : 18)}px) translateY(${above ? "-100%" : "0"})` }}>
-      {story && <b>{story}</b>}
-      <p>{post.text}</p>
+      {post.views !== null ? <b>{tiny(post.views)} views</b> : post.likes !== null && <b>{tiny(post.likes)} likes</b>}
+      <p>{post.text || (post.heard ? `“${post.heard}”` : "A video without text.")}</p>
       <small>{post.author}, {when(post.t)}</small>
-      {wired && <footer>Connected post. Click to see why.</footer>}
+      {same && <footer>Same words as other posts. Click to see them.</footer>}
     </div>
   );
 }

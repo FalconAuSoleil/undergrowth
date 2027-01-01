@@ -3,7 +3,7 @@ import { tint } from "./glsl";
 import { height, type Layout, random } from "./layout";
 import type { Uniforms } from "./meadow";
 
-/** Separate posts have their own roots: short, branching, going nowhere in particular. */
+/** Posts with their own words have their own roots: short, branching, going nowhere in particular. */
 export function roots(l: Layout, uniforms: Uniforms): THREE.LineSegments {
   const rnd = random(3);
   const pos: number[] = [];
@@ -25,8 +25,8 @@ export function roots(l: Layout, uniforms: Uniforms): THREE.LineSegments {
       if (level === 0 && i > 0 && i < 5 && rnd() < 0.5) strand(x, y, z, len * 0.36, birth, d0 + (i / steps) * depth, 0.4, 1);
     }
   };
-  const all = [...l.wild, ...l.press];
-  const per = all.length > 2200 ? 1 : all.length > 900 ? 2 : 4;
+  const all = [...l.own, ...l.press];
+  const per = Math.max(2, Math.min(7, Math.round(1700 / Math.max(1, all.length))));
   for (const s of all) for (let i = 0; i < per; i++) strand(s.x + (rnd() - 0.5) * 0.2, height(s.x, s.z) - 0.02, s.z + (rnd() - 0.5) * 0.2, 0.5 + rnd() * rnd() * 1.5, s.birth, 0, 1, 0);
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -100,42 +100,31 @@ function bulb(): THREE.BufferGeometry {
   return new THREE.LatheGeometry(p, 40);
 }
 
-/** Connected posts share a root. Every tulip of a bed hangs on the same bulb, and the bulb on its publisher. */
+/** Posts with the same words share a root, even when they stand in different gardens. */
 export function sharedRoots(l: Layout, uniforms: Uniforms): THREE.Group {
   const rnd = random(11);
   const group = new THREE.Group();
   const list: Cable[] = [];
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  const busy = l.tiles.length;
-  const thin = busy > 260 ? 0.0095 : busy > 120 ? 0.013 : 0.019;
+  const busy = l.tulips.length;
+  const thin = busy > 260 ? 0.011 : busy > 120 ? 0.016 : 0.024;
 
-  l.tiles.forEach((s) => {
-    const b = l.boxes[s.root];
+  l.tulips.forEach((s) => {
+    const b = l.bulbs[s.group];
     const y0 = height(s.x, s.z);
-    const sag = 0.3 + rnd() * 0.45;
-    const jx = (rnd() - 0.5) * 0.6;
-    const jz = (rnd() - 0.5) * 0.6;
+    const sag = 0.35 + rnd() * 0.5;
+    const jx = (rnd() - 0.5) * 0.7;
+    const jz = (rnd() - 0.5) * 0.7;
     list.push({
       points: [
         V(s.x, y0 - 0.02, s.z),
         V(s.x + jx * 0.3, y0 - sag, s.z + jz * 0.3),
         V(s.x * 0.5 + b.x * 0.5 + jx, (y0 + b.y) / 2 - sag * 0.2, s.z * 0.5 + b.z * 0.5 + jz),
-        V(b.x + (rnd() - 0.5) * 0.3, b.y + 0.66, b.z + (rnd() - 0.5) * 0.3),
-        V(b.x + (rnd() - 0.5) * 0.06, b.y + 0.2, b.z + (rnd() - 0.5) * 0.06),
+        V(b.x + (rnd() - 0.5) * 0.4, b.y + b.size * 0.95, b.z + (rnd() - 0.5) * 0.4),
+        V(b.x + (rnd() - 0.5) * 0.06, b.y + b.size * 0.3, b.z + (rnd() - 0.5) * 0.06),
       ],
-      radius: thin * (0.8 + rnd() * 0.5), birth: s.birth, root: s.root, phase: rnd(), kind: b.actor,
+      radius: thin * (0.8 + rnd() * 0.5), birth: s.birth, root: s.group, phase: rnd(), kind: s.group,
     });
-  });
-  l.boxes.forEach((b, i) => {
-    const a = l.actors[b.actor];
-    const first = Math.min(...l.tiles.filter((t) => t.root === i).map((t) => t.birth), 1);
-    for (let k = 0; k < 5; k++) {
-      const j = () => (rnd() - 0.5) * 0.34;
-      list.push({
-        points: [V(b.x, b.y - 0.12, b.z), V(b.x + j(), b.y - 0.65, b.z + j()), V((b.x + a.x) / 2 + j(), (b.y + a.y) / 2 - 0.1, (b.z + a.z) / 2 + j()), V(a.x + j() * 0.5, a.y + 1.05, a.z + j() * 0.5), V(a.x, a.y + 0.5, a.z)],
-        radius: 0.02 + rnd() * 0.014, birth: first, root: i, phase: 1 + rnd() * 0.3, kind: b.actor,
-      });
-    }
   });
   const g = cables(list);
   const kinds = g.getAttribute("aKind");
@@ -153,7 +142,7 @@ export function sharedRoots(l: Layout, uniforms: Uniforms): THREE.Group {
         void main(){
           float born = smoothstep(vM.y, vM.y+.03, uNow*1.04);
           /* Roots appear from the flowers down, as we dig. */
-          float shown = vM.w < 1. ? smoothstep(.30,.72,uDig) : smoothstep(.62,.95,uDig);
+          float shown = smoothstep(.30,.80,uDig);
           if(born < .01 || vM.x > shown*1.02) discard;
           float lit = uRoot < -.5 ? 1. : step(abs(vM.z-uRoot), .5);
           vec3 v = normalize(cameraPosition-vW), n = normalize(vN);
@@ -170,16 +159,16 @@ export function sharedRoots(l: Layout, uniforms: Uniforms): THREE.Group {
   group.add(mesh);
 
   const shape = bulb();
-  const skin = (root: number, actor: number, known: boolean, late: boolean) =>
+  const skin = (root: number) =>
     new THREE.ShaderMaterial({
-      uniforms: { ...uniforms, uMine: { value: root }, uOwner: { value: actor }, uColor: { value: new THREE.Vector3(...(known ? tint(actor) : ([0.55, 0.62, 0.68] as const))) } },
+      uniforms: { ...uniforms, uMine: { value: root }, uColor: { value: new THREE.Vector3(...tint(root)) } },
       transparent: true,
       vertexShader: `varying vec3 vN; varying vec3 vP; varying vec3 vW; void main(){ vN = normalize(mat3(modelMatrix)*normal); vP = position; vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
       fragmentShader: /* glsl */ `
-        uniform float uDig; uniform float uTime; uniform float uRoot; uniform float uMine; uniform float uOwner; uniform float uActor; uniform vec3 uColor;
+        uniform float uDig; uniform float uTime; uniform float uRoot; uniform float uMine; uniform vec3 uColor;
         varying vec3 vN; varying vec3 vP; varying vec3 vW;
         void main(){
-          float a = smoothstep(${late ? ".72,.95" : ".45,.72"}, uDig);
+          float a = smoothstep(.5,.8, uDig);
           if(a < .01) discard;
           vec3 v = normalize(cameraPosition-vW), n = normalize(vN);
           float ang = atan(vP.z, vP.x);
@@ -191,23 +180,15 @@ export function sharedRoots(l: Layout, uniforms: Uniforms): THREE.Group {
           /* Lit from inside. */
           c += uColor*pow(facing, 1.6)*(.30+.07*sin(uTime*1.1));
           c += uColor*pow(1.-facing, 3.)*.55;
-          float lit = uRoot < -.5 ? 1. : uMine < -.5 ? step(abs(uOwner-uActor), .5) : step(abs(uMine-uRoot), .5);
+          float lit = uRoot < -.5 ? 1. : step(abs(uMine-uRoot), .5);
           gl_FragColor = vec4(c*mix(.3,1.,lit), a);
         }`,
     });
-  l.boxes.forEach((b, i) => {
-    const m = new THREE.Mesh(shape, skin(i, b.actor, true, false));
+  l.bulbs.forEach((b, i) => {
+    const m = new THREE.Mesh(shape, skin(i));
     m.position.set(b.x, b.y, b.z);
-    m.scale.setScalar(0.62);
-    m.userData.root = i;
-    group.add(m);
-  });
-  l.actors.forEach((a, i) => {
-    const m = new THREE.Mesh(shape, skin(-1, i, a.known, true));
-    m.position.set(a.x, a.y, a.z);
-    m.scale.setScalar(1.5);
-    // The publisher opens its largest group.
-    m.userData.root = l.boxes.map((b, k) => ({ k, b })).filter((x) => x.b.actor === i).sort((x, y) => y.b.root.postIds.length - x.b.root.postIds.length)[0]?.k;
+    m.scale.setScalar(b.size);
+    m.userData.group = i;
     group.add(m);
   });
   return group;

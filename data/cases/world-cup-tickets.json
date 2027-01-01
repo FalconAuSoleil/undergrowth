@@ -1,139 +1,35 @@
 {
-  "slug": "world-cup-tickets",
-  "plan": {
-    "topic": "Anger at the price of tickets for the 2026 FIFA World Cup",
-    "title": "World Cup ticket prices",
-    "languages": [
-      "en",
-      "es",
-      "fr",
-      "de"
-    ],
-    "queries": [
-      {
-        "lang": "en",
-        "q": "world cup tickets"
-      },
-      {
-        "lang": "en",
-        "q": "fifa ticket prices"
-      },
-      {
-        "lang": "en",
-        "q": "world cup dynamic pricing"
-      },
-      {
-        "lang": "es",
-        "q": "entradas mundial"
-      },
-      {
-        "lang": "fr",
-        "q": "billets coupe du monde"
-      },
-      {
-        "lang": "de",
-        "q": "wm tickets"
-      }
-    ],
-    "hashtags": [
-      "worldcup2026",
-      "fifa",
-      "worldcup"
-    ],
-    "keywords": [
-      "ticket",
-      "entrada",
-      "billet",
-      "karten",
-      "dynamic pricing",
-      "prix des places",
-      "boleto"
-    ],
-    "from": "2026-05-25T00:00:00Z",
-    "to": "2026-06-15T00:00:00Z",
-    "context": "Before the 2026 World Cup, fans in many countries complained about ticket prices. FIFA used prices that go up when more people want to buy."
-  },
-  "telegramTerms": [
-    "ticket",
-    "Mondial"
-  ],
-  "watch": [
+  "topic": "Anger at the price of tickets for the 2026 FIFA World Cup",
+  "title": "World Cup ticket prices",
+  "languages": [
     "en",
-    "fr"
+    "es",
+    "fr",
+    "de"
   ],
-  "editions": [
-    "usa"
+  "queries": [
+    {
+      "lang": "en",
+      "q": "world cup ticket prices"
+    },
+    {
+      "lang": "en",
+      "q": "fifa tickets too expensive"
+    },
+    {
+      "lang": "es",
+      "q": "precio entradas mundial 2026"
+    },
+    {
+      "lang": "fr",
+      "q": "prix billets coupe du monde"
+    }
   ],
-  "blueskyBudget": 1500,
-  "byKeyword": {
-    "elsewhere": [],
-    "here": [],
-    "stories": [
-      {
-        "title": "Prices that change",
-        "keywords": [
-          "dynamic pricing",
-          "dynamic",
-          "dinamic",
-          "dynamique"
-        ]
-      },
-      {
-        "title": "Resold tickets",
-        "keywords": [
-          "resale",
-          "resell",
-          "scalp",
-          "tout",
-          "revent",
-          "revente",
-          "stubhub",
-          "schwarzmarkt"
-        ]
-      },
-      {
-        "title": "Empty seats",
-        "keywords": [
-          "empty",
-          "unsold",
-          "vacio",
-          "vide",
-          "half full",
-          "slow sales",
-          "demand"
-        ]
-      },
-      {
-        "title": "Visas and the border",
-        "keywords": [
-          "visa",
-          "border",
-          "ice",
-          "immigration",
-          "travel ban",
-          "tourist"
-        ]
-      },
-      {
-        "title": "Too expensive",
-        "keywords": [
-          "expensive",
-          "afford",
-          "price",
-          "cost",
-          "precio",
-          "prix",
-          "caro",
-          "cher",
-          "teuer",
-          "preis",
-          "$"
-        ]
-      },
-      {
-        "title": "Other ticket news",
-        "keywords": []
-      }
-    ]
-  }
+  "hashtags": [
+    "worldcuptickets",
+    "fifatickets"
+  ],
+  "from": "2026-05-25T00:00:00Z",
+  "to": "2026-06-15T00:00:00Z",
+  "context": "Before the 2026 World Cup, fans in many countries complained about ticket prices. FIFA used prices that go up when more people want to buy."
 }

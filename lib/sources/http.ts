@@ -42,34 +42,3 @@ export function decodeEntities(s: string): string {
     return ENTITIES[e.toLowerCase()] ?? m;
   });
 }
-
-export function htmlToText(html: string): string {
-  return decodeEntities(
-    html
-      .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
-      .replace(/<br\s*\/?>|<\/p>|<\/div>/gi, "\n")
-      .replace(/<[^>]+>/g, ""),
-  )
-    .replace(/[ \t\u00a0]+/g, " ")
-    .replace(/\s*\n\s*/g, "\n")
-    .trim();
-}
-
-/** Canonical form of a link: same page, same string, whatever the tracking parameters. */
-export function canonical(url: string): string | null {
-  try {
-    const u = new URL(url);
-    if (!/^https?:$/.test(u.protocol)) return null;
-    for (const k of [...u.searchParams.keys()]) {
-      if (/^(utm_|fbclid|gclid|igsh|si$|ref|source$|xtor|at_)/i.test(k)) u.searchParams.delete(k);
-    }
-    const host = u.hostname.replace(/^(www|m|amp)\./, "").toLowerCase();
-    const q = u.searchParams.toString();
-    return `${host}${u.pathname.replace(/\/+$/, "")}${q ? `?${q}` : ""}`;
-  } catch {
-    return null;
-  }
-}
-
-export const linksIn = (s: string): string[] =>
-  [...new Set((s.match(/https?:\/\/[^\s"'<>)\]]+/g) ?? []).map(canonical).filter((x): x is string => !!x))];

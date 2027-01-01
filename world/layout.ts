@@ -1,4 +1,4 @@
-import type { Field, Post, Root } from "../lib/types";
+import type { Field, Group, Platform, Post } from "../lib/types";
 
 /** Where everything stands. Pure maths, no rendering: same field in, same island out. */
 
@@ -11,37 +11,33 @@ export interface Spot {
   x: number;
   y: number;
   z: number;
-  story: number;
-  root: number;
+  /** Index of its group, or -1. */
+  group: number;
   rot: number;
+  /** 0 to 1: how far the post went. */
+  reach: number;
+  /** Height of the plant, in world units. */
+  tall: number;
 }
 
-export interface Box {
-  root: Root;
-  x: number;
-  y: number;
-  z: number;
-  rug: { x: number; y: number; z: number; rot: number; w: number; d: number; rows: number; gap: number };
-  actor: number;
-}
+/** Rows of tulips: the posts of one group on one network. */
+export interface Bed { group: number; x: number; y: number; z: number; rot: number; w: number; d: number; rows: number; gap: number }
 
-export interface ActorSpot {
-  id: string;
-  x: number;
-  y: number;
-  z: number;
-  known: boolean;
-}
+/** One bulb per group. Its tulips can stand in several gardens. */
+export interface Bulb { group: Group; x: number; y: number; z: number; size: number }
+
+/** One network, one garden. */
+export interface Plot { platform: Platform; count: number; x: number; y: number; z: number }
 
 export interface Layout {
-  wild: Spot[];
+  own: Spot[];
   press: Spot[];
-  tiles: Spot[];
-  tile: number;
+  tulips: Spot[];
   spacing: number;
-  boxes: Box[];
-  actors: ActorSpot[];
-  stories: { id: string; title: string; count: number; x: number; y: number; z: number }[];
+  step: number;
+  beds: Bed[];
+  bulbs: Bulb[];
+  plots: Plot[];
   /** Angle from which the shared roots are clearest. */
   front: number;
   /** What covers the ground, seen from above: red = footpath, green = flower bed. */
@@ -74,117 +70,54 @@ export function random(seed: number): () => number {
 
 /** The map covers a little more than the island. Mirrored in GLSL by mapAt(). */
 export const MAP_SPAN = 2 * R * 1.04;
-const PATH = 0.17;
-
+const PATH = 0.2;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+const ORDER: Platform[] = ["tiktok", "instagram", "youtube", "facebook", "press"];
+
+/**
+ * How far a post went, from 0 (nobody) to 1 (tens of millions).
+ * Each step of ten times more views adds the same amount. Facebook hides the views of texts and photos: there, one like counts as 25 views.
+ */
+export function reachOf(p: Pick<Post, "views" | "likes">): number {
+  const v = p.views ?? (p.likes ?? 0) * 25;
+  return Math.min(1, Math.max(0, (Math.log10(v + 10) - 1) / 6.3));
+}
+/** Most posts stay small, and the few that everybody saw stand far above them. */
+const tallOf = (reach: number) => 0.38 + 2.9 * reach ** 2.9;
 
 export function layout(field: Field): Layout {
   const rnd = random(7);
   const posts = [...field.posts].sort((a, b) => a.t - b.t);
   const n = Math.max(1, posts.length);
   const birthOf = new Map(posts.map((p, i) => [p.id, i / n]));
-  const storyOf = new Map<string, number>();
-  field.stories.forEach((s, i) => s.postIds.forEach((id) => storyOf.set(id, i)));
-  const rootOf = new Map<string, number>();
-  field.roots.forEach((r, i) => r.postIds.forEach((id) => rootOf.set(id, i)));
+  const groupOf = new Map<string, number>();
+  field.groups.forEach((g, i) => g.postIds.forEach((id) => groupOf.set(id, i)));
 
-  const spacing = Math.sqrt((Math.PI * R * R * 0.86) / n);
-  const tile = Math.min(0.5, Math.max(0.25, spacing * 0.95));
-  const step = tile * 0.74;
-  const rowGap = tile * 1.4;
+  const spacing = Math.min(1.25, Math.sqrt((Math.PI * R * R * 0.8) / n));
+  const step = Math.min(0.5, Math.max(0.28, spacing * 0.5));
+  const rowGap = step * 1.5;
+  const spot = (post: Post, x: number, z: number, rot: number): Spot => {
+    const reach = reachOf(post);
+    return { post, x, z, rot, y: height(x, z), birth: birthOf.get(post.id)!, group: groupOf.get(post.id) ?? -1, reach, tall: tallOf(reach) };
+  };
 
-  // Flower beds first: the meadow grows around them.
-  const order = field.roots.map((r, i) => ({ r, i, size: r.postIds.length })).sort((a, b) => b.size - a.size);
-  const rugs: (Box["rug"] & { cols: number; reach: number })[] = new Array(field.roots.length);
-  order.forEach(({ i, size }, k) => {
-    // Rows like in a tulip field: close together along the row, a furrow between rows.
-    const rows = Math.max(1, Math.round(Math.sqrt((size * step) / (1.45 * rowGap))));
-    const cols = Math.max(1, Math.ceil(size / rows));
-    const w = cols * step;
-    const d = rows * rowGap;
-    const reach = Math.hypot(w, d) / 2;
-    let best = { x: 0, z: 0, score: -Infinity };
-    for (let tries = 0; tries < 400; tries++) {
-      const a = k === 0 && tries === 0 ? 0.9 : rnd() * Math.PI * 2;
-      const q = Math.sqrt(rnd()) * Math.max(0.5, R * 0.84 - reach);
-      const x = Math.cos(a) * q;
-      const z = Math.sin(a) * q;
-      let clear = R;
-      for (const o of rugs) if (o) clear = Math.min(clear, Math.hypot(o.x - x, o.z - z) - o.reach - reach);
-      // Prefer the front half, where the opening shot looks.
-      const score = Math.min(clear, 1.2) * 4 + z * 0.12 - Math.abs(q - R * 0.45) * 0.1;
-      if (score > best.score) best = { x, z, score };
-    }
-    rugs[i] = { x: best.x, y: height(best.x, best.z), z: best.z, rot: (rnd() - 0.5) * 0.9, w, d, rows, gap: rowGap, cols, reach };
-  });
-  const onRug = (x: number, z: number, pad: number) =>
-    rugs.some((g) => {
-      const c = Math.cos(-g.rot);
-      const s = Math.sin(-g.rot);
-      const dx = x - g.x;
-      const dz = z - g.z;
-      return Math.abs(dx * c - dz * s) < g.w / 2 + pad && Math.abs(dx * s + dz * c) < g.d / 2 + pad;
-    });
-
-  const spot = (post: Post, x: number, z: number, rot: number): Spot => ({
-    post, x, z, rot,
-    y: height(x, z),
-    birth: birthOf.get(post.id)!,
-    story: storyOf.get(post.id) ?? -1,
-    root: rootOf.get(post.id) ?? -1,
-  });
-
-  const tiles: Spot[] = [];
-  const byId = new Map(posts.map((p) => [p.id, p]));
-  field.roots.forEach((r, i) => {
-    const g = rugs[i];
-    const { rows } = g;
-    r.postIds.map((id) => byId.get(id)).filter((p): p is Post => !!p).sort((a, b) => a.t - b.t).forEach((p, k) => {
-      const u = ((k % g.cols) - (g.cols - 1) / 2) * step;
-      const v = (Math.floor(k / g.cols) - (rows - 1) / 2) * rowGap;
-      const c = Math.cos(g.rot);
-      const s = Math.sin(g.rot);
-      tiles.push(spot(p, g.x + u * c - v * s, g.z + u * s + v * c, g.rot));
-    });
-  });
-
-  // Everything else is meadow. Each story is a part of it, and a footpath runs between two stories.
-  const free = posts.filter((p) => !rootOf.has(p.id));
-  const shelf = new Map<number, Post[]>();
-  for (const p of free) { const k = storyOf.get(p.id) ?? 99; (shelf.get(k) ?? shelf.set(k, []).get(k)!).push(p); }
-  const groups = [...shelf.entries()].sort((a, b) => a[0] - b[0]).map(([, list]) => shuffle(list, rnd));
+  // The island is cut like a cake with wavy edges, one slice per network. A small network still gets a slice you can see.
   const key = (x: number, z: number) => {
     const q = Math.hypot(x, z);
-    return (Math.atan2(z, x) + 0.55 * Math.sin(q * 0.6) + 0.22 * Math.sin(x * 0.9 + 2) * Math.cos(z * 0.8) + Math.PI * 6) % (Math.PI * 2);
+    return (Math.atan2(z, x) + 0.4 * Math.sin(q * 0.55) + 0.16 * Math.sin(x * 0.9 + 2) * Math.cos(z * 0.8) + Math.PI * 6) % (Math.PI * 2);
   };
-  const points = (density: number) => {
-    const out: { x: number; z: number; key: number }[] = [];
-    const m = Math.ceil(n * density);
-    for (let i = 0; i < m; i++) {
-      const q = R * 0.992 * Math.sqrt((i + 0.5) / m);
-      const a = i * GOLDEN;
-      const x = Math.cos(a) * q + (rnd() - 0.5) * spacing * 0.9;
-      const z = Math.sin(a) * q + (rnd() - 0.5) * spacing * 0.9;
-      if (Math.hypot(x, z) < R * 0.995 && !onRug(x, z, 0.12)) out.push({ x, z, key: key(x, z) });
-    }
-    return out;
-  };
-  // Borders are set where the open ground splits in the same proportions as the posts.
-  const open = points(3).map((p) => p.key).sort((a, b) => a - b);
+  const present = ORDER.filter((p) => posts.some((x) => x.platform === p));
+  const counts = present.map((p) => posts.filter((x) => x.platform === p).length);
+  const weights = counts.map((c) => Math.max(c, n * 0.09));
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const keys: number[] = [];
+  for (let i = 0; i < 6000; i++) { const q = R * Math.sqrt((i + 0.5) / 6000); keys.push(key(Math.cos(i * GOLDEN) * q, Math.sin(i * GOLDEN) * q)); }
+  keys.sort((a, b) => a - b);
   const borders: number[] = [0];
-  let seen = 0;
-  for (const g of groups) { seen += g.length; borders.push(open[Math.min(open.length - 1, Math.floor((seen / Math.max(1, free.length)) * open.length))] ?? Math.PI * 2); }
+  let part = 0;
+  for (const w of weights) { part += w; borders.push(keys[Math.min(keys.length - 1, Math.floor((part / sum) * keys.length))]); }
   borders[borders.length - 1] = Math.PI * 2;
-  // Small neighbours share one plot: a path every few steps would eat the meadow.
-  const paths: number[] = [];
-  if (groups.length > 1) {
-    let since = Infinity;
-    groups.forEach((g, i) => {
-      if (since >= free.length * 0.07) { paths.push(borders[i]); since = 0; }
-      since += g.length;
-    });
-    if (paths.length > 1 && since < free.length * 0.07) paths.pop();
-  }
+  const paths = present.length > 1 ? borders.slice(0, -1) : [];
   const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   const toPath = (x: number, z: number) => {
     if (!paths.length) return R;
@@ -192,86 +125,123 @@ export function layout(field: Field): Layout {
     const slope = Math.max(0.05, Math.hypot(turn(key(x + 0.04, z) - k), turn(key(x, z + 0.04) - k)) / 0.04);
     return Math.min(...paths.map((b) => Math.abs(turn(k - b)))) / slope;
   };
-  const wild: Spot[] = [];
-  const pressSpots: Spot[] = [];
-  let shelves: { x: number; z: number }[][] = [];
-  for (let density = 1.25; density < 7; density *= 1.3) {
-    shelves = groups.map(() => []);
-    for (const p of points(density)) {
-      if (toPath(p.x, p.z) < PATH + 0.03) continue;
-      const i = borders.findIndex((b, j) => j > 0 && p.key < b) - 1;
-      if (i >= 0) shelves[i].push(p);
+  const plotAt = (x: number, z: number) => { const k = key(x, z); return Math.max(0, borders.findIndex((b, j) => j > 0 && k < b) - 1); };
+
+  // Flower beds first: the other plants grow around them.
+  const wanted = field.groups.flatMap((g, group) => present.map((platform, plot) => ({ group, plot, list: g.postIds.map((id) => posts[Math.round(birthOf.get(id)! * n)]).filter((p) => p?.platform === platform).sort((a, b) => a.t - b.t) }))).filter((w) => w.list.length);
+  wanted.sort((a, b) => b.list.length - a.list.length);
+  const beds: (Bed & { reach: number })[] = [];
+  const tulips: Spot[] = [];
+  for (const w of wanted) {
+    const size = w.list.length;
+    const rows = Math.max(1, Math.round(Math.sqrt((size * step) / (1.5 * rowGap))));
+    const cols = Math.ceil(size / rows);
+    const bw = cols * step;
+    const bd = rows * rowGap;
+    const reach = Math.hypot(bw, bd) / 2;
+    let best = { x: 0, z: 0, score: -Infinity };
+    for (let tries = 0; tries < 900; tries++) {
+      const a = rnd() * Math.PI * 2;
+      const q = Math.sqrt(rnd()) * Math.max(0.5, R * 0.9 - reach);
+      const x = Math.cos(a) * q;
+      const z = Math.sin(a) * q;
+      if (plotAt(x, z) !== w.plot) continue;
+      const clear = beds.reduce((m, o) => Math.min(m, Math.hypot(o.x - x, o.z - z) - o.reach - reach), 2);
+      const inside = toPath(x, z) - reach - PATH;
+      const score = Math.min(clear, 0.5) * 4 + Math.min(inside, 0.3) * 4 + q * 0.04;
+      if (score > best.score) best = { x, z, score };
     }
-    if (groups.every((g, i) => shelves[i].length >= g.length)) break;
-  }
-  groups.forEach((g, i) => {
-    const room = shelves[i];
-    g.forEach((p, j) => {
-      const at = room.length ? room[Math.floor((j * room.length) / g.length) % room.length] : { x: 0, z: 0 };
-      (p.platform === "press" ? pressSpots : wild).push(spot(p, at.x, at.z, rnd() * Math.PI * 2));
+    const bed = { group: w.group, x: best.x, y: height(best.x, best.z), z: best.z, rot: (rnd() - 0.5) * 0.9, w: bw, d: bd, rows, gap: rowGap, reach };
+    beds.push(bed);
+    w.list.forEach((p, k) => {
+      const u = ((k % cols) - (cols - 1) / 2) * step;
+      const v = (Math.floor(k / cols) - (rows - 1) / 2) * rowGap;
+      const c = Math.cos(bed.rot);
+      const s = Math.sin(bed.rot);
+      tulips.push(spot(p, bed.x + u * c - v * s, bed.z + u * s + v * c, bed.rot));
     });
-  });
+  }
+  const onBed = (x: number, z: number, pad: number) =>
+    beds.some((g) => {
+      const c = Math.cos(-g.rot);
+      const s = Math.sin(-g.rot);
+      const dx = x - g.x;
+      const dz = z - g.z;
+      return Math.abs(dx * c - dz * s) < g.w / 2 + pad && Math.abs(dx * s + dz * c) < g.d / 2 + pad;
+    });
+
+  // Everyone else stands alone in the garden of their network.
+  const free = present.map((p) => shuffle(posts.filter((x) => x.platform === p && !groupOf.has(x.id)), rnd));
+  let room: { x: number; z: number }[][] = [];
+  for (let density = 1.1; present.length && density < 12; density *= 1.2) {
+    room = present.map(() => []);
+    const m = Math.ceil(n * density);
+    for (let i = 0; i < m; i++) {
+      const q = R * 0.975 * Math.sqrt((i + 0.5) / m);
+      const jig = spacing * 0.35;
+      const x = Math.cos(i * GOLDEN) * q + (rnd() - 0.5) * jig;
+      const z = Math.sin(i * GOLDEN) * q + (rnd() - 0.5) * jig;
+      if (Math.hypot(x, z) < R * 0.985 && toPath(x, z) > PATH + 0.1 && !onBed(x, z, 0.16)) room[plotAt(x, z)].push({ x, z });
+    }
+    if (free.every((g, i) => room[i].length >= g.length)) break;
+  }
+  const own: Spot[] = [];
+  const press: Spot[] = [];
+  free.forEach((list, i) => list.forEach((p, j) => {
+    const r = room[i];
+    const at = r.length ? r[Math.floor((j * r.length) / list.length) % r.length] : { x: 0, z: 0 };
+    (p.platform === "press" ? press : own).push(spot(p, at.x, at.z, rnd() * Math.PI * 2));
+  }));
 
   const size = 320;
   const data = new Uint8Array(size * size * 4);
+  const mid = present.map(() => ({ x: 0, z: 0, n: 0 }));
   for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
     const x = ((i + 0.5) / size - 0.5) * MAP_SPAN;
     const z = ((j + 0.5) / size - 0.5) * MAP_SPAN;
     const o = (j * size + i) * 4;
     data[o] = 255 * Math.max(0, Math.min(1, 1.5 - toPath(x, z) / PATH));
-    data[o + 1] = onRug(x, z, 0.05) ? 255 : 0;
+    data[o + 1] = onBed(x, z, 0.05) ? 255 : 0;
     data[o + 3] = 255;
+    if (present.length && Math.hypot(x, z) < R) { const m = mid[plotAt(x, z)]; m.x += x; m.z += z; m.n++; }
   }
+  // The name of a garden stands well inside it: as far as possible from the paths, and close to its middle.
+  const plots = present.map((platform, i): Plot => {
+    const cx = mid[i].x / (mid[i].n || 1);
+    const cz = mid[i].z / (mid[i].n || 1);
+    let best = { x: cx, z: cz, score: -Infinity };
+    for (let x = -R; x <= R; x += 0.4) for (let z = -R; z <= R; z += 0.4) {
+      if (Math.hypot(x, z) > R * 0.86 || plotAt(x, z) !== i) continue;
+      const score = Math.min(toPath(x, z), 2.2) - Math.hypot(x - cx, z - cz) * 0.35;
+      if (score > best.score) best = { x, z, score };
+    }
+    return { platform, count: counts[i], x: best.x, y: height(best.x, best.z), z: best.z };
+  });
 
-  // Seen from `front`, bulbs stand side by side and never hide each other.
-  const actorIds = [...new Set(field.roots.map((r) => r.actorId))];
-  const front = facing(rugs);
+  // Seen from `front`, bulbs stand side by side, on two levels, and never hide each other.
+  const front = facing(beds.length ? beds : [{ x: 0, z: 0 }]);
   const ux = Math.cos(front);
   const uz = -Math.sin(front);
   const across = (p: { x: number; z: number }) => p.x * ux + p.z * uz;
-  const along = (p: { x: number; z: number }) => p.x * Math.sin(front) + p.z * Math.cos(front);
-  const put = (u: number, v: number) => ({ x: u * ux + v * Math.sin(front), z: u * uz + v * Math.cos(front) });
-  const meanOf = (id: string) => { const m = field.roots.flatMap((r, k) => (r.actorId === id ? [across(rugs[k])] : [])); return m.reduce((s, v) => s + v, 0) / m.length; };
-  const actorU = line(actorIds.map((id) => meanOf(id) * 0.5), Math.min(3.7, 11 / Math.max(1, actorIds.length - 1)));
-  const actors = actorIds.map((id, i): ActorSpot => {
-    const known = field.actors.find((a) => a.id === id)?.attribution === "documented";
-    return { id, ...put(actorU[i], 0.4), y: known ? -5.2 : -4.7, known };
-  });
-  // Bulbs of the same publisher stay together, so roots do not cross.
-  const wish = field.roots.map((r, i) => actorU[actorIds.indexOf(r.actorId)] * 0.8 + across(rugs[i]) * 0.25);
-  const boxU = line(wish, Math.min(2.5, 14 / Math.max(1, field.roots.length - 1)));
-  const boxes = field.roots.map((root, i): Box => ({ root, actor: actorIds.indexOf(root.actorId), rug: rugs[i], ...put(boxU[i], along(rugs[i]) * 0.3), y: -2.5 }));
-
-  // A story is named at a plant of its own, well inside its plot: an average point can land in the neighbour's.
-  const plants = [...wild, ...pressSpots, ...tiles];
-  const stories = field.stories.map((s, i) => {
-    const mine = [...wild, ...pressSpots].filter((w) => w.story === i);
-    const others = plants.filter((w) => w.story !== i || w.root >= 0);
-    const cx = mine.reduce((v, w) => v + w.x, 0) / (mine.length || 1);
-    const cz = mine.reduce((v, w) => v + w.z, 0) / (mine.length || 1);
-    const step = Math.max(1, Math.floor(mine.length / 150));
-    let best = { x: cx, z: cz };
-    let top = -Infinity;
-    for (let k = 0; k < mine.length; k += step) {
-      const { x, z } = mine[k];
-      const room = others.reduce((m, o) => Math.min(m, Math.hypot(o.x - x, o.z - z)), 1.5);
-      const score = room - 0.06 * Math.hypot(x - cx, z - cz);
-      if (score > top) { top = score; best = { x, z }; }
-    }
-    return { id: s.id, title: s.title, count: s.postIds.length, ...best, y: height(best.x, best.z) };
-  });
-  return { wild, press: pressSpots, tiles, tile, spacing, boxes, actors, stories, front, map: { size, data } };
+  const wish = field.groups.map((_, i) => { const mine = beds.filter((b) => b.group === i); return (mine.reduce((v, b) => v + across(b), 0) / (mine.length || 1)) * 0.7; });
+  const at = line(wish, Math.min(2.9, 11 / Math.max(1, field.groups.length - 1)));
+  const rank = [...at].map((u, i) => ({ u, i })).sort((a, b) => a.u - b.u).reduce((m, o, k) => m.set(o.i, k), new Map<number, number>());
+  const bulbs = field.groups.map((group, i): Bulb => ({
+    group, x: at[i] * ux, z: at[i] * uz, y: field.groups.length > 3 && rank.get(i)! % 2 ? -4.9 : -3.3,
+    size: Math.min(1.7, 0.75 + 0.16 * Math.sqrt(group.postIds.length)),
+  }));
+  return { own, press, tulips, spacing, step, beds, bulbs, plots, front, map: { size, data } };
 }
 
 const shuffle = <T,>(list: T[], rnd: () => number): T[] => list.map((v) => [rnd(), v] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 
-/** The direction from which the rugs look the furthest apart. */
-function facing(rugs: { x: number; z: number }[]): number {
+/** The direction from which the beds look the furthest apart. */
+function facing(beds: { x: number; z: number }[]): number {
   let best = { az: 0.5, room: -1 };
   for (let k = 0; k < 90; k++) {
     const az = (k / 90) * Math.PI * 2;
-    const v = rugs.map((r) => r.x * Math.cos(az) - r.z * Math.sin(az)).sort((a, b) => a - b);
-    const room = v.length < 2 ? 0 : Math.min(...v.slice(1).map((q, i) => q - v[i]));
+    const v = beds.map((r) => r.x * Math.cos(az) - r.z * Math.sin(az)).sort((a, b) => a - b);
+    const room = v.length < 2 ? 0 : v[v.length - 1] - v[0];
     if (room > best.room + 1e-6) best = { az, room };
   }
   return best.az;

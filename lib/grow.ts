@@ -1,53 +1,53 @@
-import watchlist from "../data/watchlist.json" with { type: "json" };
-import { findRoots } from "./detect/roots";
-import { matcher, relevance } from "./detect/text";
-import { measureReach } from "./detect/reach";
+import { collect, LIVE, type Size } from "./collect";
+import { findGroups } from "./detect/groups";
 import { judge } from "./detect/verdict";
-import { challenge } from "./gemini/skeptic";
+import { explain } from "./gemini/explainer";
+import { hear } from "./gemini/listener";
 import { Refusal, scout } from "./gemini/scout";
 import { sortPosts } from "./gemini/sorter";
-import { bluesky } from "./sources/bluesky";
-import { mastodon } from "./sources/mastodon";
-import { pravdaNow } from "./sources/pravda";
-import { press } from "./sources/press";
-import { maskHandles } from "./sources/privacy";
-import { telegram } from "./sources/telegram";
-import type { Field, GrowEvent, Plan, Platform, Post } from "./types";
+import { maskHandles, roundly } from "./sources/privacy";
+import type { Field, Found, Group, GrowEvent, Network, Plan, Platform, Post } from "./types";
+import { total } from "./words";
 
 const MINUTE = 60_000;
+const ORDER: Platform[] = ["tiktok", "instagram", "youtube", "facebook", "press"];
 
 /**
  * What leaves the server. Long texts are needed to compare, not to display.
- * A private person's post is a short excerpt, without handles, without the age of the account,
- * and with its time rounded to the minute unless that time is the evidence.
+ * A private person's post is a short excerpt, without handles or link, with a rounded time and rounded counters.
  */
-export const trim = (posts: Post[], roots: Field["roots"]): Post[] => {
-  const wired = new Set(roots.flatMap((r) => r.postIds));
+export const trim = (posts: Found[], groups: Pick<Group, "postIds">[]): Post[] => {
+  const held = new Set(groups.flatMap((g) => g.postIds));
   return posts.map((p) => {
-    const held = wired.has(p.id);
-    if (p.authorIsPublic) return { ...p, links: [], text: p.text.slice(0, held ? 600 : 300) };
-    return { ...p, links: [], authorSince: null, url: null, seen: undefined, t: held ? p.t : Math.floor(p.t / MINUTE) * MINUTE, text: maskHandles(p.text).slice(0, held ? 600 : 240) };
+    const max = held.has(p.id) ? 600 : 240;
+    const cut = (s: string) => (p.authorIsPublic ? s : maskHandles(s)).slice(0, max);
+    return {
+      id: p.id, platform: p.platform, author: p.author, authorIsPublic: p.authorIsPublic, lang: p.lang,
+      url: p.authorIsPublic ? p.url : null,
+      t: p.authorIsPublic ? p.t : Math.floor(p.t / MINUTE) * MINUTE,
+      text: cut(p.text), heard: p.heard === null ? null : cut(p.heard),
+      views: p.authorIsPublic ? p.views : roundly(p.views), likes: p.authorIsPublic ? p.likes : roundly(p.likes),
+    };
   });
 };
 
-/** From collected posts to a finished field. Shared by the live route and by the prepared cases. */
-export async function finish(slug: string, plan: Plan, collected: Post[], coverage: Field["coverage"], say: (text: string) => void = () => {}): Promise<Field> {
-  const posts = [...collected].sort((a, b) => a.t - b.t);
-  say(`Gemini is reading ${posts.length.toLocaleString("en-US")} posts.`);
-  const { stories, kept, dropped } = await sortPosts(plan, posts);
-  say("Looking for posts that share the same text.");
-  const found = findRoots(kept, undefined, relevance(plan.keywords));
-  const open = found.roots.filter((r) => r.kind === "sync").length;
-  if (open) say("Gemini is looking for a normal reason.");
-  // If the challenge cannot run, nothing unproven is shown: silence must not count as guilt.
-  const checked = await challenge(found.roots, found.actors, kept).catch(() => ({
-    roots: found.roots.filter((r) => found.actors.find((a) => a.id === r.actorId)?.attribution === "documented"),
-    cleared: [],
-  }));
-  const { cleared } = checked;
-  const { roots, reach } = measureReach(kept, checked.roots);
-  const actors = found.actors.filter((a) => roots.some((r) => r.actorId === a.id));
-  return { slug, plan, collectedAt: Date.now(), posts: trim(kept, roots), stories, roots, actors, cleared, sortedBy: "gemini", dropped, reach, verdict: judge(kept, roots, actors), coverage };
+/** From collected posts to a finished field. Shared by the live route and by the prepared examples. */
+export async function finish(slug: string, plan: Plan, collected: Found[], missing: Map<Platform, NonNullable<Network["missing"]>>, size: Size, say: (text: string) => void = () => {}): Promise<Field> {
+  const found = [...collected].sort((a, b) => a.t - b.t);
+  say(`Gemini is reading ${found.length.toLocaleString("en-US")} posts.`);
+  const { stories, kept, dropped } = await sortPosts(plan, found);
+  const videos = Math.min(size.listen, kept.filter((p) => p.video).length);
+  if (videos) say(`Gemini is listening to ${videos} videos.`);
+  const heard = await hear(kept, size.listen, Math.min(size.seconds, 300));
+  say("Looking for posts with the same words.");
+  const drafts = findGroups(heard);
+  if (drafts.length) say("Gemini is looking for an ordinary reason.");
+  const groups = await explain(plan, drafts, heard);
+  const networks = ORDER.map((platform): Network => {
+    const mine = heard.filter((p) => p.platform === platform);
+    return { platform, posts: mine.length, views: total(mine.map((p) => p.views)), likes: total(mine.map((p) => p.likes)), heard: mine.filter((p) => p.heard !== null).length, missing: missing.get(platform) ?? null };
+  });
+  return { slug, plan, collectedAt: Date.now(), posts: trim(heard, groups), stories, groups, networks, dropped, verdict: judge(heard, groups) };
 }
 
 export async function* grow(request: string): AsyncGenerator<GrowEvent> {
@@ -58,28 +58,14 @@ export async function* grow(request: string): AsyncGenerator<GrowEvent> {
 
   const work = (async () => {
     say(/youtu/.test(request) ? "Gemini is watching the video." : "Gemini is choosing what to look for.");
-    const { plan, channelTerms, watch } = await scout(request);
-    push({ type: "plan", plan });
-    say(`Searching “${plan.title}” in ${plan.languages.length === 1 ? "one language" : `${plan.languages.length} languages`}.`);
-    const { from, to } = plan;
-    const onTopic = matcher(plan.keywords);
-    const coverage: Field["coverage"] = [];
-    const channels = [...new Set(watch.flatMap((l) => (watchlist.channels as Record<string, string[]>)[l].slice(0, 30)))];
-    const step = async (platform: Platform, label: string, run: Promise<Post[]>) => {
-      const posts = await run.catch(() => null);
-      coverage.push({ platform, label, posts: posts?.length ?? 0, ok: posts !== null });
-      say(posts ? `${label}: ${posts.length.toLocaleString("en-US")} ${posts.length === 1 ? "post" : "posts"}.` : `${label} did not answer.`);
-      return posts ?? [];
-    };
-    const all = (await Promise.all([
-      step("bluesky", "Bluesky", bluesky(plan.queries, from, to, 1300)),
-      step("mastodon", "Mastodon", mastodon(plan.hashtags, from, to)),
-      step("press", "News articles", press(plan.queries, from, to)),
-      step("telegram", "Telegram channels", telegram(channels, channelTerms, from, to, 2).then((l) => l.filter((p) => onTopic(p.text)))),
-      step("site", "Pravda websites, latest articles", to > Date.now() - 2 * 86_400_000 ? pravdaNow(plan.languages, onTopic, from, to) : Promise.resolve([])),
-    ])).flat();
-    if (all.length < 12) throw new Refusal("We found very few public posts about that. Try other words, or a bigger story.");
-    push({ type: "field", field: await finish(`live-${Date.now().toString(36)}`, plan, all, coverage, say) });
+    const plan = await scout(request);
+    say(`Searching “${plan.title}” on TikTok, Instagram, YouTube and Facebook.`);
+    const { posts, missing } = await collect(plan, LIVE, say);
+    const social = posts.filter((p) => p.platform !== "press");
+    if (!social.length && [...missing.values()].includes("daily limit")) throw new Refusal("We reached the search limit for today. Each search costs money. Come back tomorrow, or open an example.");
+    if (!social.length && missing.size) throw new Refusal("The social networks did not answer. Try again later, or open an example.");
+    if (social.length < 12) throw new Refusal("We found very few public posts about that. Try other words, or a bigger story.");
+    push({ type: "field", field: await finish(`live-${Date.now().toString(36)}`, plan, posts, missing, LIVE, say) });
   })();
 
   let failure: unknown = null;

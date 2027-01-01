@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { matcher } from "@/lib/detect/text";
 import type { Field, Post } from "@/lib/types";
+import { NAME, total } from "@/lib/words";
 
 export interface Moves {
   surface(): void;
   under(): void;
-  showRoot(id: string, below?: boolean): void;
-  showStory(id: string): void;
+  showGroup(id: string): void;
+  showNetwork(id: string): void;
   showPost(id: string): void;
   replay(): void;
 }
 
-interface Call { id: string; name: string; args: Record<string, string | undefined> }
+interface Call { id: string; name: string; args: { group_id?: string; network?: string; words?: string; kind?: string; most_seen?: boolean; post_id?: string } }
 
 /** What Gemini knows about the field: the measurements, not the raw posts. It asks for those with find_posts. */
 export const dossier = (f: Field): string =>
@@ -20,15 +21,14 @@ export const dossier = (f: Field): string =>
     background: f.plan.context,
     days: [f.plan.from, f.plan.to].map((t) => new Date(t).toISOString().slice(0, 10)),
     result: f.verdict,
-    personal_posts: f.reach,
-    stories: f.stories.map((s) => ({ id: s.id, title: s.title, posts: s.postIds.length })),
-    groups: f.roots.map((r) => ({ id: r.id, kind: r.kind, posts: r.postIds.length, outlets: r.outlets.slice(0, 10), copies_from: r.copies.slice(0, 10), evidence: r.evidence, views: r.reach.views, personal_posts_that_link_to_it: r.reach.linkedBy, publisher: r.actorId })),
-    publishers: f.actors.map((a) => ({ id: a.id, name: a.name, described_by_a_public_source: a.attribution === "documented", note: a.note, sources: a.references.map((r) => r.publisher) })),
-    normal_reason_found: f.cleared.map((c) => c.explanation),
-    searched: f.coverage.map((c) => ({ where: c.label, posts: c.posts, answered: c.ok })),
+    networks: f.networks.map((v) => ({ id: v.platform, name: NAME[v.platform], posts: v.posts, views: v.views, likes: v.likes, videos_heard_by_gemini: v.heard, missing: v.missing })),
+    what_people_talk_about: f.stories.map((s) => ({ title: s.title, posts: s.postIds.length, views: total(s.postIds.map((id) => f.posts.find((p) => p.id === id)?.views ?? null)) })),
+    groups_with_the_same_words: f.groups.map((g) => ({ id: g.id, name: g.name, posts: g.postIds.length, accounts: g.accounts, networks: g.networks.map((v) => NAME[v]), words_are: g.how, hours_between_first_and_last: Math.round(g.spread / 360) / 10, views: g.views, ordinary_reason: g.why })),
+    most_seen: [...f.posts].filter((p) => p.views !== null).sort((a, b) => b.views! - a.views!).slice(0, 5).map(brief),
+    set_aside_because_off_topic: f.dropped,
   });
 
-const DOING: Record<string, string> = { show_group: "Opening this group…", show_story: "Going to this part…", find_posts: "Reading posts…", show_post: "Going closer…", look_from_above: "Going back up…", look_underground: "Going underground…", replay: "Going back to the first post…" };
+const DOING: Record<string, string> = { show_group: "Opening this group…", show_network: "Going to this garden…", find_posts: "Reading posts…", show_post: "Going closer…", look_from_above: "Going back up…", look_underground: "Going underground…", replay: "Going back to the first post…" };
 
 export function useGuide(field: Field | null, moves: Moves) {
   const [question, setQuestion] = useState<string | null>(null);
@@ -45,23 +45,22 @@ export function useGuide(field: Field | null, moves: Moves) {
     const m = live.current;
     switch (c.name) {
       case "show_group": {
-        const r = f.roots.find((x) => x.id === c.args.group_id);
-        if (!r) return { error: "No such group. Use an id from the dossier." };
-        m.showRoot(r.id);
-        const show = r.exhibit?.map((id) => f.posts.find((p) => p.id === id)).filter((p): p is Post => !!p).map(brief);
-        return { shown: true, evidence_on_screen: show ?? r.postIds.slice(0, 2).map((id) => f.posts.find((p) => p.id === id)).filter((p): p is Post => !!p).map(brief) };
+        const g = f.groups.find((x) => x.id === c.args.group_id);
+        if (!g) return { error: "No such group. Use an id from the dossier." };
+        m.showGroup(g.id);
+        return { shown: true, posts_on_screen: g.exhibit.map((id) => f.posts.find((p) => p.id === id)).filter((p): p is Post => !!p).map(brief) };
       }
-      case "show_story":
-        if (!f.stories.some((s) => s.id === c.args.story_id)) return { error: "No such story." };
-        m.showStory(c.args.story_id!);
+      case "show_network":
+        if (!f.networks.some((v) => v.platform === c.args.network && v.posts)) return { error: "We have no posts from there." };
+        m.showNetwork(c.args.network!);
         return { shown: true };
       case "find_posts": {
-        const held = new Set(f.roots.flatMap((r) => r.postIds));
-        const story = f.stories.find((s) => s.id === c.args.story_id);
+        const held = new Set(f.groups.flatMap((g) => g.postIds));
         const hit = c.args.words?.trim() ? matcher(c.args.words.split(/\s+/)) : () => true;
         const list = f.posts.filter((p) =>
-          (c.args.kind === "news" ? p.platform === "press" && !held.has(p.id) : c.args.kind === "connected" ? held.has(p.id) : p.platform !== "press" && !held.has(p.id)) &&
-          (!story || story.postIds.includes(p.id)) && p.text.length > 50 && hit(p.text));
+          (c.args.kind === "news" ? p.platform === "press" : c.args.kind === "same_words" ? held.has(p.id) : p.platform !== "press" && !held.has(p.id)) &&
+          (!c.args.network || p.platform === c.args.network) && hit(`${p.text} ${p.heard ?? ""}`));
+        if (c.args.most_seen) return { matches: list.length, posts: [...list].sort((a, b) => (b.views ?? 0) - (a.views ?? 0)).slice(0, 8).map(brief) };
         const stride = Math.max(1, list.length / 10);
         return { matches: list.length, posts: Array.from({ length: Math.min(10, list.length) }, (_, i) => brief(list[Math.floor(i * stride)])) };
       }
@@ -121,7 +120,7 @@ export function useGuide(field: Field | null, moves: Moves) {
   return useMemo(() => ({ question, answer, doing, busy, ask, reset }), [question, answer, doing, busy, ask, reset]);
 }
 
-const brief = (p: Post) => ({ id: p.id, by: p.author, at: new Date(p.t).toISOString().slice(0, 19), says: p.text.slice(0, 220) });
+const brief = (p: Post) => ({ id: p.id, by: p.author, at: new Date(p.t).toISOString().slice(0, 19), on: NAME[p.platform], views: p.views, likes: p.likes, wrote: p.text.slice(0, 220), ...(p.heard ? { said_in_the_video: p.heard.slice(0, 220) } : {}) });
 
 export async function* lines(body: ReadableStream<Uint8Array<ArrayBuffer>>): AsyncGenerator<string> {
   const reader = body.pipeThrough(new TextDecoderStream()).getReader();

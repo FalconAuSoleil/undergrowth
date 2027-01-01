@@ -6,8 +6,18 @@ import { createHmac, randomBytes } from "node:crypto";
  */
 const KEY = randomBytes(32);
 
-export const pseudonym = (platform: string, id: string): string =>
-  `${platform} · ${createHmac("sha256", KEY).update(`${platform}:${id}`).digest("hex").slice(0, 6)}`;
+const code = (id: string) => createHmac("sha256", KEY).update(id).digest("hex");
+
+/** How many followers make an account public. Below, it is a person, and a person gets a code. */
+export const PUBLIC_FROM = 100_000;
+
+/** The same handle on two networks is taken for the same person. */
+export const samePerson = (handle: string): string => code(handle.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")).slice(0, 16);
+
+export const pseudonym = (network: string, handle: string): string => `${network}, account ${code(handle).slice(0, 5)}`;
+
+/** Two digits are enough to see how far a post went, and not enough to look it up. */
+export const roundly = (v: number | null): number | null => (v === null || v < 100 ? v : Number(v.toPrecision(2)));
 
 /** Removes what names someone inside a text: @handles, e-mail addresses, and links to a personal page. */
 export const maskHandles = (text: string): string =>

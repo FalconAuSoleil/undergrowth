@@ -20,7 +20,7 @@ Give three to six stories that do not overlap. Each title: two to five plain Eng
 }
 
 /** Every post gets one story, or is set aside as off topic. Batches run side by side. */
-export async function sortPosts(plan: Plan, posts: Post[]): Promise<{ stories: Story[]; kept: Post[]; dropped: number }> {
+export async function sortPosts<P extends Post>(plan: Plan, posts: P[]): Promise<{ stories: Story[]; kept: P[]; dropped: number }> {
   const { stories } = await nameStories(plan, posts);
   const size = 90;
   const batches = Array.from({ length: Math.ceil(posts.length / size) }, (_, i) => posts.slice(i * size, (i + 1) * size));
@@ -38,7 +38,7 @@ Answer with one number per post, in order: the number of the story it fits best,
   });
 
   const out: Story[] = stories.map((s, i) => ({ id: `story-${i}`, title: s.title, postIds: [] }));
-  const kept: Post[] = [];
+  const kept: P[] = [];
   let dropped = 0;
   batches.forEach((batch, b) => batch.forEach((p, i) => {
     // A batch that failed keeps its posts: losing evidence silently would be worse than a rough label.

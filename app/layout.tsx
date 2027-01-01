@@ -6,7 +6,7 @@ const face = Bricolage_Grotesque({ subsets: ["latin", "latin-ext"], axes: ["opsz
 
 export const metadata: Metadata = {
   title: "Undergrowth: who is really talking about this?",
-  description: "Type a news story. See which public posts are separate and which are connected, as plants on a 3D island.",
+  description: "Type a news story. See how far it went on TikTok, Instagram, YouTube and Facebook, and who uses the same words.",
 };
 export const viewport: Viewport = { themeColor: "#cfe3ea", width: "device-width", initialScale: 1 };
 

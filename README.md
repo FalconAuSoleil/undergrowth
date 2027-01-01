@@ -2,108 +2,101 @@
 
 **Who is really talking about this?**
 
-Type a news story, or paste a YouTube link. We find public posts about it and show each one as a plant on a 3D island.
+Type a news story, or paste a YouTube link. We find public posts about it on TikTok, Instagram, YouTube and Facebook. Each post becomes a flower on a 3D island, and each network has its own garden.
 
-- **Wild grass**: separate posts. We found no link between them.
-- **Tulips in rows**: connected posts. They have the same text, or the same publisher.
+- **Sunflowers**: people who use their own words.
+- **Tulips in rows**: three or more accounts that use the same words, written or spoken.
 - **Daisies**: news articles.
+- **A taller flower** was seen by more people.
 
-Then look underground. Separate posts have their own white roots. Connected posts share a root, and you can see why.
-
-![The island for the French protests of October 2026](docs/field.jpg)
-![Under the island: white roots, and coloured roots that share a bulb](docs/underground.jpg)
+Then look underground. Posts with the same words share a root, even when they stand in different gardens.
 
 Made for *Build the future with the Gemini API: New Year Virtual Hackathon*, January 2027.
 
 ## We show facts. We do not blame.
 
-- **Connected does not mean fake.** News agencies, clubs and fans also post the same text. Every card explains how it can be normal.
-- **Separate does not mean true.** It means that we found no link.
-- **We never say who is responsible.** We say where a post was published, how many people saw it, and who wrote about the publisher, with a link.
-- **We show how far it went.** In our French example, 333 posts are connected. But none of the 2,497 personal posts we read link to those publishers.
+- **Same words does not mean fake.** Fans, clubs and news pages share the same text every day. Each card gives an ordinary reason.
+- **Own words does not mean true.** It means that we found no one else with the same text.
+- **We never say who is responsible.** We say where a text was posted, by how many accounts, and how many people saw it.
 
 `test/words.test.ts` checks our own words: no accusing words, no long sentences.
 
 ## Three things to do
 
 1. **Search** a story. Gemini turns your words, or a video, into a search in several languages.
-2. **Look underground.** Click a bulb to compare two posts, see the time between them, and see how far they went.
+2. **Look underground.** Click a bulb to read the shared text, and see how far it went.
 3. **Ask** a question. Gemini answers and moves the camera to the facts.
-
-Two examples are ready to open: the French protests of October 2026 (most posts are separate, some are connected) and World Cup ticket prices (almost all posts are separate).
 
 ## What Gemini does
 
 | Role | Model | Job |
 | --- | --- | --- |
 | Scout | `gemini-helium` | Reads the request, or watches the YouTube video, and writes the search plan. It refuses to search for private people. |
-| Sorter | `gemini-helium`, `gemini-3.5-flash-lite` | Names the stories inside the event. Then it reads every post and puts it in a story, or removes it if it is about something else. |
-| Skeptic | `gemini-helium` | Looks for a normal reason behind each connected group: a petition, a song, a game score. |
+| Sorter | `gemini-helium`, `gemini-3.5-flash-lite` | Names what people talk about. Then it reads every post, and removes the ones about something else. |
+| **Listener** | `gemini-3.5-flash-lite` | Listens to the videos and writes down what people say, word for word. Sound only, first three minutes. |
+| Explainer | `gemini-helium` | Names each group and looks for an ordinary reason. It can remove a group when the shared words mean nothing. |
 | Guide | `gemini-helium` | Answers questions with function calls that move the 3D camera and open the cards. |
 
 All calls use the Interactions API with `@google/genai`. Typed answers use a JSON schema and are checked again with Zod.
 
-**Gemini can remove a connection. It can never add one.** Simple maths finds the connections, not a model. To remove one, Gemini must quote words that are really in the posts. Our code checks the quote. If Gemini does not answer, groups with no known publisher are hidden.
+**Gemini can remove a group. It can never add one.** A simple rule finds the groups, not a model: the same posts always give the same groups.
 
-## How we find connected posts
+## How we find the same words
 
-- **Same text.** We compare posts by groups of three words. First we remove the signatures that a channel adds to every post.
-- **Very fast, many times.** We measured how fast ordinary people repeat a text: 532 pairs of accounts, on everyday topics (`scripts/calibrate.ts`). Half take more than 65 minutes.
-- **Not by luck.** With thousands of pairs, some will match by chance. We combine the results with Fisher's method and correct them with Benjamini-Hochberg (1% false discovery rate).
-- **Careful by default.** We leave out newsrooms, shared headlines, cross-posting and declared bots. Two private people are never connected after only one match.
-- **Reposted is not connected.** When a website reposts a channel, only the website's articles are in the group. The channel is not.
+Two people can read the same text in two videos and write two different captions. Nobody sees it by scrolling. So we compare two things: what people **write**, and what they **say**.
 
-### We tested it
+- We cut each text into groups of three words and count how many are shared.
+- A caption needs 8 words or more, and 80% in common. A speech needs 30 words or more, and 60% in common, because people skip words.
+- A group needs **three different accounts**. Your own text posted twice is still one person.
+- Every post must match the same central post. So a group cannot drift from one text to another.
+- News articles are never grouped. Newspapers print the same agency reports every day.
 
-`pnpm eval` runs the test again. Results are in `data/eval.json`.
+The code is in `lib/detect/groups.ts`, and `test/groups.test.ts` shows each rule.
 
-On 19,955 Bluesky posts by 15,831 accounts about 24 everyday topics, our tool connected 3 accounts. We checked them by hand. They are automatic accounts that post the same countdown twice a day, a few seconds apart. So the connection is real, and harmless. An earlier run on the same day connected none.
+## Where posts come from
 
-Then we hid groups of copies among real posts. This is how many we found:
+| Network | How | Cost |
+| --- | --- | --- |
+| TikTok | [Apify, `clockworks/tiktok-scraper`](https://apify.com/clockworks/tiktok-scraper) | paid per post |
+| Instagram | [Apify, `deepmine/instagram-reels-search`](https://apify.com/deepmine/instagram-reels-search) | paid per post |
+| Facebook | [Apify, `topapi/facebook-search-posts-scraper`](https://apify.com/topapi/facebook-search-posts-scraper) | paid per post |
+| YouTube | YouTube Data API | free, with a daily limit |
+| News | Google News RSS | free |
 
-| Group | copies within 5 s | 30 s | 2 min | 10 min |
-| --- | --- | --- | --- | --- |
-| 12 accounts, 1 text | 96% | 100% | 92% | 0% |
-| 5 accounts, 2 texts | 100% | 96% | 28% | 0% |
-| 2 accounts, 4 texts | 100% | 96% | 60% | 4% |
-| 2 accounts, 1 text | 0% | 0% | 0% | 0% |
-
-So it makes few mistakes, but it misses slow copies.
+A search costs about 0.45 $. Two brakes protect the bill: each run has its own maximum price, and the site stops searching when the day's budget is spent (`APIFY_DAILY_USD`). Then it says so, and the examples still open.
 
 ## Limits
 
-- We read Bluesky, Mastodon, public Telegram channels, news articles and the Pravda websites. We do **not** read X, TikTok, Facebook or private groups.
-- We look on purpose in Telegram channels that are often reposted. The numbers are **not** a share of the internet.
-- View counts come from Telegram. Other publishers may show none, and then we say so.
+- We see some of the public posts, not all of them. The numbers are **not** a share of the internet.
+- We do not read private groups or X.
+- We miss a text that people change a lot, or translate.
+- On Instagram we only search video posts.
+- Facebook hides the views of photos and texts. There, the size of the flower comes from the likes.
 
 ## Private people
 
-We replace each person's name with a random code before anything leaves the server. The key stays in memory and is never saved. We hide names, addresses and personal pages in the text. We round the time to the minute, unless the time is why the post is connected. We never link to a private person's post. `test/privacy.test.ts` checks this on every published file.
+Only pages, and accounts with more than 100,000 followers, keep their name. For everyone else, we replace the name with a random code before anything leaves the server. The key stays in memory and is never saved. We hide names and addresses in the text, we round the time and the counters, and we never link to the post. We do not keep the videos: Apify holds a copy for a few days, then deletes it. `test/privacy.test.ts` checks this on every published file.
 
 ## Run it
 
 ```bash
 pnpm install
-cp .env.example .env.local   # add your key from https://aistudio.google.com/apikey
+cp .env.example .env.local   # add your keys, the file explains where to get them
 pnpm dev
 ```
 
 ```bash
-pnpm test                               # maths, island, privacy, words
-pnpm eval                               # mistakes and misses, on live data
-pnpm case paris-october-2026            # collect an example again
-pnpm case paris-october-2026 --reuse    # only sort it again
+pnpm test                               # rules, networks, spending, island, privacy, words
+pnpm case paris-october-2026            # collect an example (about 1.60 $ of Apify)
+pnpm case paris-october-2026 --reuse    # read it again, no Apify cost
 ```
-
-The search tools need no key. Without `GEMINI_API_KEY` the two examples still open. They are then sorted by keywords, not by Gemini, and the page says so.
 
 ## Where things are
 
 ```
-lib/sources/   collect posts       lib/detect/   find connections, measure reach
-lib/gemini/    the four roles      lib/grow.ts   all the steps, streamed to the page
-world/         the 3D island       components/   the page around it
-data/          measurements, publishers, examples
+lib/sources/   read each network     lib/detect/   find the same words
+lib/gemini/    the five roles        lib/grow.ts   all the steps, streamed to the page
+world/         the 3D island         components/   the page around it
 ```
 
 Next.js, React and TypeScript. The island uses three.js with our own shaders and shapes. We did not download any 3D model or image.
@@ -112,12 +105,7 @@ Next.js, React and TypeScript. The island uses three.js with our own shaders and
 
 We made all the code, design and data in this repository during the hackathon. The question comes from an earlier hackathon project of ours, a dashboard. We did not reuse its code, design or data. We used an AI coding assistant.
 
-Made by others:
-
-- Libraries: `@google/genai`, `next`, `react`, `three`, `postprocessing`, `zod`. Font: Bricolage Grotesque (SIL Open Font License).
-- List of Telegram channels: [CheckFirst, pravda-network](https://github.com/CheckFirstHQ/pravda-network).
-- Descriptions of publishers: the public sources linked in `data/actors.json`.
-- Posts belong to their authors. We show short parts of them.
+Made by others: the libraries `@google/genai`, `next`, `react`, `three`, `postprocessing` and `zod`, the font Bricolage Grotesque (SIL Open Font License), and the three Apify tools above. Posts belong to their authors. We show short parts of them.
 
 ## Licence
 

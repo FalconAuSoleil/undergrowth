@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
-import registry from "../data/actors.json" with { type: "json" };
+import { judge } from "../lib/detect/verdict";
 import type { Field } from "../lib/types";
+import { post } from "./make";
 
 /** What a visitor can read: text between tags, and the quoted sentences of the interface. */
 const ui = readdirSync("components").filter((f) => f.endsWith(".tsx")).flatMap((f) => {
@@ -9,7 +10,9 @@ const ui = readdirSync("components").filter((f) => f.endsWith(".tsx")).flatMap((
   return [...src.matchAll(/>([^<>{}]*[a-z][^<>{}]*)</g), ...src.matchAll(/"([A-Z][^"]{14,})"/g)].map((m) => m[1].trim()).filter((t) => /\s/.test(t) && !/[=;]|=>|^M?[\d. -]+[a-zA-Z]?\d/.test(t));
 });
 const fields = readdirSync("public/cases").filter((f) => f !== "index.json").map((f) => JSON.parse(readFileSync(`public/cases/${f}`, "utf8")) as Field);
-const ours = [...ui, ...registry.actors.map((a) => a.note), ...fields.flatMap((f) => [f.verdict.headline, f.verdict.sentence, f.plan.context, ...f.stories.map((s) => s.title), ...f.roots.map((r) => r.evidence), ...f.actors.map((a) => `${a.name}. ${a.note}`)])];
+const ps = Array.from({ length: 200 }, () => post({ views: 1_234_567 }));
+const results = [0, 20, 150].map((k) => judge(ps, [{ postIds: ps.slice(0, k).map((p) => p.id) }])).concat(judge(ps.slice(0, 5), []));
+const ours = [...ui, ...results.flatMap((v) => [v.headline, v.sentence]), ...fields.flatMap((f) => [f.plan.context, ...f.stories.map((s) => s.title), ...f.groups.flatMap((g) => [g.name, g.why])])];
 
 describe("our own words", () => {
   it("are found at all", () => expect(ours.length).toBeGreaterThan(40));
@@ -19,7 +22,7 @@ describe("our own words", () => {
   it("are short sentences", () => {
     for (const t of ours) for (const s of t.split(/(?<=[.?!:])\s+/)) expect(s.split(/\s+/).length, s).toBeLessThanOrEqual(22);
   });
-  it("name a state only inside the sourced note of an outlet", () => {
-    for (const t of [...ui, ...fields.flatMap((f) => [f.verdict.headline, f.verdict.sentence, ...f.actors.map((a) => a.name), ...f.roots.map((r) => r.evidence)])]) expect(t).not.toMatch(/\b(russia\w*|china|chinese|iran\w*|kremlin|moscow)\b/i);
+  it("name no state", () => {
+    for (const t of [...ui, ...results.flatMap((v) => [v.headline, v.sentence]), ...fields.flatMap((f) => f.groups.flatMap((g) => [g.name, g.why]))]) expect(t).not.toMatch(/\b(russia\w*|china|chinese|iran\w*|kremlin|moscow)\b/i);
   });
 });

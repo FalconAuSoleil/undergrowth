@@ -3,14 +3,16 @@ import { BloomEffect, EffectComposer, EffectPass, RenderPass, ToneMappingEffect,
 import type { Field } from "../lib/types";
 import { air, island, sky } from "./island";
 import { height, layout, type Layout, R, type Spot } from "./layout";
-import { flowers, tulips, type Uniforms, wildGrass } from "./meadow";
+import { daisies, grass, headOf, sunflowers, tulipOf, tulips, type Uniforms } from "./meadow";
 import { roots, sharedRoots } from "./wires";
 
 export interface Pin {
   id: string;
-  kind: "story" | "actor" | "post";
+  kind: "plot" | "group" | "post";
   x: number;
   y: number;
+  /** Length of the stem between the label and the ground, in pixels. */
+  stem: number;
   visible: boolean;
 }
 
@@ -53,14 +55,13 @@ export class World {
   private manualUntil = 0;
   private clock = 0;
   private pinned: string | null = null;
-  private story = -1;
   onFrame: ((pins: Pin[], now: number) => void) | null = null;
 
   constructor(private canvas: HTMLCanvasElement, private opts: { blades?: number; still?: boolean } = {}) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", stencil: false, depth: false });
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.uniforms = {
-      uTime: { value: 0 }, uNow: { value: 1 }, uDig: { value: 0 }, uHover: { value: -1 }, uFocus: { value: 0 }, uPixel: { value: 0.0006 }, uRoot: { value: -1 }, uActor: { value: -1 },
+      uTime: { value: 0 }, uNow: { value: 1 }, uDig: { value: 0 }, uHover: { value: -1 }, uFocus: { value: 0 }, uPixel: { value: 0.0006 }, uRoot: { value: -1 },
       uSun: { value: new THREE.Vector3(-0.58, 0.55, -0.6).normalize() }, uMap: { value: blank() }, uPitch: { value: 0 }, uAspect: { value: 1 }, uSunAt: { value: new THREE.Vector2(0.8, 0.8) },
     };
     this.scene.add(sky(this.uniforms), island(this.uniforms).group, air(this.uniforms));
@@ -89,12 +90,12 @@ export class World {
     this.field = field;
     (this.uniforms.uMap.value as THREE.Texture).dispose();
     const l = (this.plan = layout(field));
-    this.spots = [...l.wild, ...l.tiles, ...l.press];
+    this.spots = [...l.own, ...l.tulips, ...l.press];
     this.uniforms.uMap.value = texture(l.map.data, l.map.size);
     const g = (this.content = new THREE.Group());
-    g.add(wildGrass(l, this.uniforms, this.opts.blades ?? 120_000), flowers(l, this.uniforms), tulips(l, this.uniforms), roots(l, this.uniforms), sharedRoots(l, this.uniforms));
+    g.add(grass(l, this.uniforms, this.opts.blades ?? 120_000), sunflowers(l, this.uniforms), daisies(l, this.uniforms), tulips(l, this.uniforms), roots(l, this.uniforms), sharedRoots(l, this.uniforms));
     this.scene.add(g);
-    this.uniforms.uRoot.value = this.uniforms.uActor.value = -1;
+    this.uniforms.uRoot.value = -1;
     this.uniforms.uFocus.value = 0;
     this.uniforms.uHover.value = -1;
     this.pinned = null;
@@ -123,48 +124,38 @@ export class World {
   }
 
   hero() { this.digGoal = 0; this.clear(); this.go({ target: new THREE.Vector3(0, 0.5, 0), az: 0.5, el: 0.17, dist: 24 }); this.drift = true; }
-  overview() { this.digGoal = 0; this.clear(); this.go({ target: new THREE.Vector3(0, -0.6, 0), az: this.cam.az, el: 0.42, dist: 30 * THREE.MathUtils.clamp(1.85 / this.camera.aspect, 1, 1.1) }); this.drift = true; }
-  underground() { this.digGoal = 1; this.clear(); this.go({ target: new THREE.Vector3(0, -2.7, 0), az: near(this.cam.az, this.plan?.front ?? this.cam.az), el: 0.02, dist: 29 }); this.drift = false; }
+  overview() { this.digGoal = 0; this.clear(); this.go({ target: new THREE.Vector3(0, -0.6, 0), az: this.cam.az, el: 0.4, dist: 32.5 * THREE.MathUtils.clamp(1.85 / this.camera.aspect, 1, 1.1) }); this.drift = true; }
+  underground() { this.digGoal = 1; this.clear(); this.go({ target: new THREE.Vector3(0, -2.5, 0), az: near(this.cam.az, this.plan?.front ?? this.cam.az), el: 0.02, dist: this.camera.aspect < 0.8 ? 24 : 32 }); this.drift = false; }
 
   private clear() {
-    this.uniforms.uRoot.value = this.uniforms.uActor.value = -1;
+    this.uniforms.uRoot.value = -1;
     this.uniforms.uFocus.value = 0;
     this.uniforms.uHover.value = -1;
     this.pinned = null;
-    this.story = -1;
   }
 
-  focusRoot(id: string, below: boolean) {
+  focusGroup(id: string) {
     const l = this.plan;
-    const i = l?.boxes.findIndex((b) => b.root.id === id) ?? -1;
+    const i = l?.bulbs.findIndex((b) => b.group.id === id) ?? -1;
     if (!l || i < 0) return false;
-    const b = l.boxes[i];
+    const b = l.bulbs[i];
     this.clear();
     this.uniforms.uRoot.value = i;
-    this.uniforms.uActor.value = b.actor;
     this.uniforms.uFocus.value = 1;
     this.drift = false;
-    const az = Math.atan2(b.rug.x, b.rug.z);
-    if (below) {
-      const a = l.actors[b.actor];
-      this.digGoal = 1;
-      this.go({ target: new THREE.Vector3((b.x + a.x) / 2, -2.6, (b.z + a.z) / 2), az: near(this.cam.az, l.front), el: 0.0, dist: 20.5 });
-    } else {
-      this.digGoal = 0;
-      this.go({ target: new THREE.Vector3(b.rug.x, b.rug.y, b.rug.z), az: near(this.cam.az, az), el: 0.5, dist: Math.max(8, Math.hypot(b.rug.w, b.rug.d) * 2.1) });
-    }
+    this.digGoal = 1;
+    this.go({ target: new THREE.Vector3(b.x * 0.55, -2.3, b.z * 0.55), az: near(this.cam.az, l.front), el: 0.0, dist: 23 });
     return true;
   }
 
-  focusStory(id: string) {
-    const i = this.plan?.stories.findIndex((x) => x.id === id) ?? -1;
-    if (i < 0) return false;
-    const s = this.plan!.stories[i];
+  /** Goes to the garden of one network. */
+  focusPlot(platform: string) {
+    const p = this.plan?.plots.find((x) => x.platform === platform);
+    if (!p) return false;
     this.clear();
-    this.story = i;
     this.digGoal = 0;
     this.drift = false;
-    this.go({ target: new THREE.Vector3(s.x, s.y, s.z), az: near(this.cam.az, Math.atan2(s.x, s.z)), el: 0.33, dist: 13 });
+    this.go({ target: new THREE.Vector3(p.x, p.y + 0.4, p.z), az: near(this.cam.az, Math.atan2(p.x, p.z)), el: 0.36, dist: 15 });
     return true;
   }
 
@@ -177,7 +168,7 @@ export class World {
     this.drift = false;
     this.pinned = id;
     this.uniforms.uHover.value = i;
-    this.go({ target: new THREE.Vector3(s.x, s.y + 0.35, s.z), az: near(this.cam.az, Math.atan2(s.x, s.z)), el: 0.34, dist: 7 });
+    this.go({ target: new THREE.Vector3(s.x, s.y + s.tall * 0.7, s.z), az: near(this.cam.az, Math.atan2(s.x, s.z)), el: 0.3, dist: 6.5 + s.tall * 1.6 });
     return true;
   }
 
@@ -190,36 +181,37 @@ export class World {
   }
   zoom(k: number) { this.shot.dist = THREE.MathUtils.clamp(this.shot.dist * k, 5, 42); this.manualUntil = this.clock + 4; }
 
-  /** Post or junction box under the pointer. */
-  pick(px: number, py: number): { spot?: Spot; root?: string } | null {
-    if (!this.plan) return null;
+  /** The flower or the bulb under the pointer. */
+  pick(px: number, py: number): { spot?: Spot; group?: string } | null {
+    const l = this.plan;
+    if (!l) return null;
     const r = this.canvas.getBoundingClientRect();
-    const ray = new THREE.Raycaster();
-    ray.setFromCamera(new THREE.Vector2(((px - r.left) / r.width) * 2 - 1, -((py - r.top) / r.height) * 2 + 1), this.camera);
     if (this.dig > 0.6) {
-      const hit = ray.intersectObjects(this.content!.children, true).find((h) => h.object.userData.root !== undefined);
-      return hit ? { root: this.plan.boxes[hit.object.userData.root as number].root.id } : null;
+      const ray = new THREE.Raycaster();
+      ray.setFromCamera(new THREE.Vector2(((px - r.left) / r.width) * 2 - 1, -((py - r.top) / r.height) * 2 + 1), this.camera);
+      const hit = ray.intersectObjects(this.content!.children, true).find((h) => h.object.userData.group !== undefined);
+      return hit ? { group: l.bulbs[hit.object.userData.group as number].group.id } : null;
     }
-    // Walk the ray down to the ground, then take the closest post.
-    const { origin: o, direction: d } = ray.ray;
-    let t = Math.max(0, (o.y - 1.6) / -d.y);
-    if (!(d.y < 0)) return null;
-    for (let i = 0; i < 90; i++) {
-      const x = o.x + d.x * t;
-      const z = o.z + d.z * t;
-      if (o.y + d.y * t <= height(x, z) + 0.22) {
-        if (Math.hypot(x, z) > R) return null;
-        let best: Spot | undefined;
-        let bd = 0.45 ** 2;
-        for (const s of this.spots) {
-          const q = (s.x - x) ** 2 + (s.z - z) ** 2;
-          if (q < bd && s.birth <= this.now * 1.04) { bd = q; best = s; }
-        }
-        return best ? { spot: best, root: best.root >= 0 ? this.plan.boxes[best.root].root.id : undefined } : null;
-      }
-      t += 0.14;
+    // Flowers are aimed at by their head, or by their stem. In a crowd, the closest to the eye wins.
+    let best: Spot | undefined;
+    let near = Infinity;
+    const x = px - r.left;
+    const y = py - r.top;
+    for (const s of this.spots) {
+      if (s.birth > this.now * 1.04) continue;
+      const wide = s.post.platform === "press" ? 0.2 : s.group >= 0 ? 0.16 : headOf(s, l.spacing);
+      const tall = s.post.platform === "press" ? 0.5 : s.group >= 0 ? tulipOf(s) * 0.86 : s.tall;
+      const top = this.project(s.x, s.y + tall, s.z);
+      if (!top.ok) continue;
+      const foot = this.project(s.x, s.y, s.z);
+      const depth = this.camera.position.distanceTo(new THREE.Vector3(s.x, s.y + tall, s.z));
+      const px1 = (r.height / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)))) / depth;
+      const onHead = Math.hypot(top.x - x, top.y - y) < Math.max(9, wide * px1);
+      const onStem = y > top.y && y < foot.y && Math.abs(x - (top.x + (foot.x - top.x) * ((y - top.y) / Math.max(1, foot.y - top.y)))) < 5;
+      const score = depth + (onHead ? 0 : 6);
+      if ((onHead || onStem) && score < near) { near = score; best = s; }
     }
-    return null;
+    return best ? { spot: best, group: best.group >= 0 ? l.bulbs[best.group].group.id : undefined } : null;
   }
 
   hover(s: Spot | null) {
@@ -247,23 +239,33 @@ export class World {
     if (!l) return [];
     const out: Pin[] = [];
     const only = this.uniforms.uRoot.value as number;
-    // One story at a time, and its stem always stands on its own ground.
-    const s = l.stories[this.story];
-    if (s) { const p = this.project(s.x, s.y + 0.25, s.z); out.push({ id: s.id, kind: "story", x: p.x, y: p.y, visible: p.ok && this.dig < 0.2 }); }
-    l.actors.forEach((a, i) => {
-      const p = this.project(a.x, a.y - 0.1, a.z);
-      out.push({ id: a.id, kind: "actor", x: p.x, y: p.y, visible: p.ok && this.dig > 0.92 && (only < 0 || l.boxes[only].actor === i) });
-    });
-    // Publisher names never sit on top of each other: the lower one slides down.
-    const shown = out.filter((p) => p.kind === "actor" && p.visible).sort((a, b) => a.y - b.y);
-    const [w, h] = this.canvas.clientWidth < 820 ? [104, 38] : [170, 44];
-    shown.forEach((p, i) => shown.slice(0, i).forEach((o) => {
-      if (Math.abs(o.x - p.x) < w && p.y - o.y < h) p.y = o.y + h;
-    }));
-    if (this.pinned) {
-      const s = this.spots[this.uniforms.uHover.value as number];
-      if (s) { const p = this.project(s.x, s.y + 0.6, s.z); out.push({ id: s.post.id, kind: "post", x: p.x, y: p.y, visible: p.ok }); }
+    const small = this.canvas.clientWidth < 820;
+    // A label never moves away from its garden. When two would overlap, the one further away gets a longer stem.
+    const signs = l.plots
+      .map((p) => ({ p, at: this.project(p.x, p.y + 0.5, p.z), far: this.camera.position.distanceTo(new THREE.Vector3(p.x, p.y, p.z)) }))
+      .sort((a, b) => a.far - b.far);
+    const [w, h] = small ? [96, 44] : [132, 54];
+    const boxes: { x: number; top: number }[] = [];
+    for (const { p, at } of signs) {
+      let stem = small ? 46 : 84;
+      for (let i = 0; i < 12; i++) {
+        const top = at.y - stem;
+        const hit = boxes.find((b) => Math.abs(b.x - at.x) < w && Math.abs(b.top - top) < h);
+        if (!hit) break;
+        stem = at.y - hit.top + h;
+      }
+      boxes.push({ x: at.x, top: at.y - stem });
+      out.push({ id: p.platform, kind: "plot", x: at.x, y: at.y, stem, visible: at.ok && this.dig < 0.15 && !this.pinned });
     }
+    // The largest groups are named first. A name that would cover another one waits for a click on its bulb.
+    const named: { x: number; y: number }[] = [];
+    const [gw, gh] = small ? [112, 62] : [156, 66];
+    l.bulbs.forEach((b, i) => {
+      const p = this.project(b.x, b.y - b.size * 0.5, b.z);
+      const room = only >= 0 ? only === i : !named.some((o) => Math.abs(o.x - p.x) < gw && Math.abs(o.y - p.y) < gh);
+      if (room) named.push(p);
+      out.push({ id: b.group.id, kind: "group", x: p.x, y: p.y, stem: 0, visible: p.ok && this.dig > 0.92 && room });
+    });
     return out;
   }
 

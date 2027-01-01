@@ -45,8 +45,10 @@ h2 { font-weight: 800; font-size: clamp(32px, 3.9vw, 58px); line-height: .98; le
 .under .ask { background: #1a2a36; } .under .ask input { color: var(--ink); } .under .ask input::placeholder { color: #eef3eeb0; }
 .btn { background: #17271c; color: #fffdf7; border-radius: 10px; padding: 13px 20px; font-weight: 650; white-space: nowrap; transition: transform .15s, background .2s; }
 .btn:hover { background: #2c4634; } .btn:active { transform: translateY(1px); } .btn:disabled { opacity: .5; cursor: default; }
+.btn.plain { background: #fffdf7; color: #17271c; } .btn.plain:hover { background: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.under .btn.plain { background: #1a2a36; color: #eef3ee; } .under .btn.plain:hover { background: #22384a; }
 .btn.wire { background: var(--wire); color: #fff; } .btn.wire:hover { background: #c22f19; }
-.under .btn:not(.wire) { background: #eef3ee; color: #10202a; }
+.under .btn:not(.wire, .plain) { background: #eef3ee; color: #10202a; }
 .chips { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: baseline; font-size: 16px; }
 .chips span { color: var(--ink-soft); }
 .chips button { font-weight: 650; }
@@ -57,22 +59,24 @@ h2 { font-weight: 800; font-size: clamp(32px, 3.9vw, 58px); line-height: .98; le
 .tally svg { width: 22px; height: 22px; flex: none; }
 .row { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
 
-.log { margin-top: 18px; padding: 0; list-style: none; font-size: 17px; max-height: 9.2em; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+.paper { background: #fffdf7; color: #17271c; --ink-soft: #17271cc4; border-radius: 16px; padding: 18px 20px 20px; box-shadow: 0 24px 60px -30px #12303a90; width: fit-content; max-width: min(620px, 100%); }
+.log { margin-top: 18px; list-style: none; font-size: 17px; max-height: 10.6em; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
 .log li { opacity: .55; animation: rise .4s both; } .log li.now { opacity: 1; font-weight: 650; }
 .note { margin-top: 14px; font-size: 16px; max-width: 34em; color: var(--ink-soft); }
 
 .clock { font-weight: 800; font-size: clamp(42px, 5.4vw, 80px); letter-spacing: -.04em; line-height: .95; font-variation-settings: "wdth" 78; font-variant-numeric: tabular-nums; }
 .say { margin-top: 14px; font-size: 19px; min-height: 1.45em; color: var(--ink-soft); }
 
+.pins { position: absolute; inset: 0; pointer-events: none; isolation: isolate; overflow: hidden; }
 .pin { position: absolute; left: 0; top: 0; will-change: transform; transition: opacity .35s; pointer-events: none; }
 .pin.off { opacity: 0; } .pin.off * { pointer-events: none !important; }
-.pin > button, .pin > div { position: absolute; transform: translate(-50%, -100%); width: max-content; max-width: 210px; text-align: center; pointer-events: auto; font-size: 15px; line-height: 1.2; font-weight: 650; }
-.pin.story > div { margin-top: -46px; padding: 8px 14px 9px; background: #fffdf7; color: #17271c; border-radius: 10px; box-shadow: 0 14px 34px -16px #12303a90; }
-.pin.story > div::after { content: ""; position: absolute; left: 50%; top: 100%; height: 46px; width: 2px; margin-left: -1px; background: #fffdf7; }
-.pin.story small { display: block; font-weight: 450; font-size: 13.5px; }
-.pin.actor small { display: block; font-weight: 450; font-size: 13.5px; color: #eef3eed6; }
-.pin.actor > button:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-.pin.actor > button { transform: translate(-50%, 34px); font-size: 19px; font-weight: 750; color: #fff; text-shadow: 0 0 12px #0b0f14, 0 0 4px #0b0f14; max-width: 240px; }
+.pin > button, .pin > div { position: absolute; transform: translate(-50%, -100%); width: max-content; max-width: 210px; text-align: center; font-size: 15px; line-height: 1.2; font-weight: 700; }
+.pin.plot > div { margin-top: calc(-1 * var(--stem, 80px)); padding: 7px 13px 8px; background: #fffdf7; color: #17271c; border-radius: 10px; box-shadow: 0 14px 34px -16px #12303a90; }
+.pin.plot > div::after { content: ""; position: absolute; left: 50%; top: 100%; height: var(--stem, 80px); width: 2px; margin-left: -1px; background: linear-gradient(#fffdf7, #fffdf780); }
+.pin.plot small { display: block; font-weight: 450; font-size: 14px; }
+.pin.group > button { pointer-events: auto; transform: translate(-50%, 6px); font-size: 18px; font-weight: 750; color: #fff; text-shadow: 0 0 12px #0b0f14, 0 0 4px #0b0f14; max-width: 150px; }
+.pin.group small { display: block; font-weight: 450; font-size: 14px; color: #eef3eed6; }
+.pin.group > button:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 
 .tip { position: absolute; left: 0; top: 0; max-width: 330px; background: #fffdf7; color: #17271c; border-radius: 12px; padding: 12px 15px 13px; font-size: 15px; line-height: 1.4; pointer-events: none; box-shadow: 0 18px 44px -18px #2b170770; }
 .tip b { display: block; font-weight: 750; margin-bottom: 4px; } .tip small { display: block; margin-top: 6px; font-size: 13.5px; color: #17271cb0; }
@@ -84,12 +88,9 @@ h2 { font-weight: 800; font-size: clamp(32px, 3.9vw, 58px); line-height: .98; le
 .card .x { position: absolute; right: 18px; top: 18px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; line-height: 1; } .card .x:hover { background: #17271c14; }
 .card p { margin-top: 12px; text-wrap: pretty; }
 .card h4 { margin-top: 24px; font-size: 15px; font-weight: 750; }
-.card ul { padding: 0; margin-top: 8px; } .card li { list-style: none; margin-top: 7px; font-size: 15.5px; }
 .card a { color: inherit; }
-.card details { margin-top: 24px; } .card summary { font-size: 15px; font-weight: 750; cursor: pointer; }
-.card .soft { color: var(--ink-soft); font-size: 15px; } .card p.tight { margin-top: 6px; }
-.reach { margin: 10px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 10px 14px; align-items: baseline; }
-.reach dt { font-weight: 800; font-size: 30px; line-height: 1; letter-spacing: -.03em; font-variation-settings: "wdth" 80; font-variant-numeric: tabular-nums; } .reach dd { margin: 0; font-size: 16px; line-height: 1.35; }
+.card p.tight { margin-top: 6px; }
+.card p.far { margin-top: 6px; } .far b { display: block; font-weight: 800; font-size: 34px; line-height: 1.05; letter-spacing: -.03em; font-variation-settings: "wdth" 80; }
 .twins { margin-top: 16px; display: grid; gap: 0; }
 .twin { background: #fff; border-radius: 12px; padding: 12px 14px; font-size: 15px; line-height: 1.4; }
 .twin header { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; margin-bottom: 4px; } .twin header b { font-weight: 700; overflow-wrap: anywhere; }
@@ -115,7 +116,7 @@ dialog h2 { font-size: 38px; } dialog h4 { margin-top: 22px; font-weight: 750; f
   .foot { left: var(--gap); width: auto; } .foot .hints { display: none; }
   .panel { bottom: calc(var(--gap) + 70px); } .panel.solo { bottom: var(--gap); } .panel.home { bottom: auto; }
   .card { top: auto; bottom: calc(var(--gap) + 66px); max-height: 56vh; left: var(--gap); width: auto; }
-  .pin.actor > button { font-size: 15px; transform: translate(-50%, 20px); } .pin.actor small { font-size: 12.5px; }
+  .pin.group > button { font-size: 14.5px; max-width: 120px; } .pin.plot > div { font-size: 13.5px; padding: 5px 9px 6px; } .pin.plot small, .pin.group small { font-size: 13px; }
   h2 { font-size: 29px; } .panel:not(.home) .lede { margin-top: 12px; font-size: 16px; }
   .top nav { gap: 14px; }
 }

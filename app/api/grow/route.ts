@@ -5,12 +5,12 @@ import { grow } from "@/lib/grow";
 import { allowed } from "@/lib/limit";
 import type { GrowEvent } from "@/lib/types";
 
-export const maxDuration = 180;
+export const maxDuration = 300;
 
 export async function POST(req: Request) {
   const body = z.object({ topic: z.string().trim().min(3).max(300) }).safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ message: "Type a story first, in a few words." }, { status: 400 });
-  if (!allowed(req, "grow", 5, 10)) return Response.json({ message: "That is a lot of searches. Wait a few minutes, or open a field we already grew." }, { status: 429 });
+  if (!allowed(req, "grow", 3, 10)) return Response.json({ message: "That is a lot of searches. Wait a few minutes, or open an example." }, { status: 429 });
 
   const enc = new TextEncoder();
   const stream = new ReadableStream({
