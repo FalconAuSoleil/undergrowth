@@ -4,10 +4,11 @@ import { total } from "../words";
 export interface Weight { posts: number; views: number | null; likes: number | null }
 export const weigh = (posts: Post[]): Weight => ({ posts: posts.length, views: total(posts.map((p) => p.views)), likes: total(posts.map((p) => p.likes)) });
 
-/** What is left of the story on one network, or without the groups. */
-export function remaining(field: Pick<Field, "posts" | "groups">, network: Platform | null, without: boolean): Post[] {
-  const held = new Set(without ? field.groups.flatMap((g) => g.postIds) : []);
-  return field.posts.filter((p) => (!network || p.platform === network) && !held.has(p.id));
+/** The social posts on screen, on one network or on all of them: people on their own, and groups. */
+export function split(field: Pick<Field, "posts" | "groups">, network: Platform | null = null): { own: Post[]; groups: Post[] } {
+  const held = new Set(field.groups.flatMap((g) => g.postIds));
+  const social = field.posts.filter((p) => p.platform !== "press" && (!network || p.platform === network));
+  return { own: social.filter((p) => !held.has(p.id)), groups: social.filter((p) => held.has(p.id)) };
 }
 
 /** How many posts came within the busiest hour. */

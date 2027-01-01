@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Field, GrowEvent, Platform, Post } from "@/lib/types";
-import { percent, remaining, together, weigh } from "@/lib/detect/impact";
+import { percent, split, together, weigh } from "@/lib/detect/impact";
 import { big, NAME, tiny } from "@/lib/words";
 import type { Pin, World } from "@/world/world";
 import { lines, useGuide } from "./useGuide";
@@ -36,7 +36,6 @@ export function App({ cases }: { cases: CaseCard[] }) {
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const [network, setNetwork] = useState<Platform | null>(null);
-  const [without, setWithout] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   const shown = useRef<Field | null>(null);
   const sorted = useMemo(() => (field ? [...field.posts].sort((a, b) => a.t - b.t) : []), [field]);
@@ -96,7 +95,6 @@ export function App({ cases }: { cases: CaseCard[] }) {
     setTrouble(null);
     setScene("growing");
     setNetwork(null);
-    setWithout(false);
     w.load(f);
     w.overview();
     w.setOffset(window.innerWidth < 820 ? 0 : 0.175, window.innerWidth < 820 ? -0.14 : -0.055);
@@ -136,52 +134,40 @@ export function App({ cases }: { cases: CaseCard[] }) {
   };
 
   const only = useCallback((v: Platform | null) => { setNetwork(v); setTip(null); world.current?.show(v); }, []);
-  const remove = useCallback((away: boolean) => { setWithout(away); setTip(null); world.current?.remove(away); }, []);
   const surface = useCallback(() => { setGroup(null); setScene("field"); world.current?.overview(); }, []);
-  const under = useCallback(() => { remove(false); only(null); setGroup(null); setScene("under"); world.current?.underground(); }, [only, remove]);
+  const under = useCallback(() => { only(null); setGroup(null); setScene("under"); world.current?.underground(); }, [only]);
   const showGroup = useCallback((id: string) => {
-    remove(false);
     only(null);
     setGroup(id);
     setScene("under");
     world.current?.focusGroup(id);
-  }, [only, remove]);
-  const home = () => { setScene("home"); setField(null); setGroup(null); setAsking(false); only(null); remove(false); guide.reset(); world.current?.setNow(1); world.current?.hero(); world.current?.setOffset(window.innerWidth < 820 ? 0 : 0.1, window.innerWidth < 820 ? 0.16 : 0.2); };
+  }, [only]);
+  const home = () => { setScene("home"); setField(null); setGroup(null); setAsking(false); only(null); guide.reset(); world.current?.setNow(1); world.current?.hero(); world.current?.setOffset(window.innerWidth < 820 ? 0 : 0.1, window.innerWidth < 820 ? 0.16 : 0.2); };
 
   const guide = useGuide(field, {
     surface, under, showGroup, only,
-    remove: (away) => { if (away) surface(); remove(away); },
     showTheme: (id) => { setGroup(null); setScene("field"); world.current?.focusTheme(id); },
-    showPost: (id) => { setGroup(null); only(null); remove(false); setScene("field"); world.current?.focusPost(id); },
+    showPost: (id) => { setGroup(null); only(null); setScene("field"); world.current?.focusPost(id); },
     replay: () => { surface(); world.current?.grow(7); },
   });
 
-  /** What each theme weighs, with the network and the tulips that are on screen, and how much of it comes from the groups. */
+  /** What each theme weighs on the network that is on screen, and how much of it comes from groups. */
   const themes = useMemo(() => {
     if (!field) return [];
-    const full = remaining(field, network, false).filter((p) => p.platform !== "press");
-    const own = new Set(remaining(field, network, true).map((p) => p.id));
+    const { own, groups } = split(field, network);
     return field.themes.map(({ id, title, postIds }) => {
       const mine = new Set(postIds);
-      const all = full.filter((p) => mine.has(p.id));
-      const now = weigh(without ? all.filter((p) => own.has(p.id)) : all);
-      const groups = weigh(all.filter((p) => !own.has(p.id)));
-      return { id, title, now, groups: groups.posts ? { views: groups.views, share: groups.views && weigh(all).views ? percent(groups.views, weigh(all).views) : percent(groups.posts, all.length) } : null };
+      const held = weigh(groups.filter((p) => mine.has(p.id)));
+      const all = weigh([...own, ...groups].filter((p) => mine.has(p.id)));
+      return { id, title, all, share: !held.posts ? null : held.views && all.views ? percent(held.views, all.views) : percent(held.posts, all.posts) };
     });
-  }, [field, network, without]);
-  const lost = useMemo(() => {
-    if (!field) return { views: 0, all: 0 };
-    const all = weigh(remaining(field, network, false)).views ?? 0;
-    return { all, views: all - (weigh(remaining(field, network, true)).views ?? 0) };
   }, [field, network]);
   /** The flowers on screen. */
   const tally = useMemo(() => {
-    const now = field ? remaining(field, network, without) : [];
-    const held = new Set(field?.groups.flatMap((g) => g.postIds));
-    const social = now.filter((p) => p.platform !== "press");
-    const same = social.filter((p) => held.has(p.id)).length;
-    return { ...weigh(social), same, own: social.length - same, press: now.length - social.length };
-  }, [field, network, without]);
+    if (!field) return { ...weigh([]), own: 0, same: 0, press: 0 };
+    const { own, groups } = split(field, network);
+    return { ...weigh([...own, ...groups]), own: own.length, same: groups.length, press: network ? 0 : field.verdict.press };
+  }, [field, network]);
 
   // The evidence card takes the right side: the world steps aside.
   useEffect(() => {
@@ -222,7 +208,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
   const groups = field?.groups.length ?? 0;
 
   return (
-    <main className={`stage ${scene === "under" ? "under" : ""} ${without ? "without" : ""}`}>
+    <main className={`stage ${scene === "under" ? "under" : ""}`}>
       <canvas
         ref={canvas}
         aria-label="A floating island in 3D. Each flower is one public post."
@@ -234,8 +220,8 @@ export function App({ cases }: { cases: CaseCard[] }) {
       />
 
       <div className="pins" ref={pinBox}>
-        {field && (scene === "field" || scene === "growing") && themes.map(({ id, title, now, groups: g }) => (
-          <div key={id} className="pin plot off" data-pin={id}><div>{title}<small><span>{size(now)}</span>{g && scene === "field" && <em>{without ? ` −${g.views ? tiny(g.views) : g.share}` : ` ${g.share.replace("less than ", "<")} by groups`}</em>}</small></div></div>
+        {field && (scene === "field" || scene === "growing") && themes.map(({ id, title, all, share }) => (
+          <div key={id} className="pin plot off" data-pin={id}><div>{title}<small><span>{size(all)}</span>{share && scene === "field" && <em>{share.replace("less than ", "<")} by groups</em>}</small></div></div>
         ))}
         {field && scene === "under" && field.groups.map((g) => (
           <div key={g.id} className="pin group off" data-pin={g.id}><button onClick={() => showGroup(g.id)}>{g.name}<small>{g.views ? `${tiny(g.views)} views` : `${n(g.postIds.length)} posts`}{together(g) && <em>work together</em>}</small></button></div>
@@ -278,8 +264,8 @@ export function App({ cases }: { cases: CaseCard[] }) {
         <section className="panel rise" key={guide.question ?? "verdict"}>
           {guide.question ? <Answer guide={guide} /> : (
             <>
-              <h2>{without ? "The story without the groups" : network ? `The story on ${NAME[network]}` : field.verdict.headline}</h2>
-              <p className="lede">{without ? `We count ${big(lost.views)} fewer views. That is ${percent(lost.views, lost.all)} of the story.` : network ? `We count ${size({ posts: tally.own + tally.same, views: tally.views, likes: tally.likes }, big)}. ${tally.same ? `${n(tally.same)} ${tally.same === 1 ? "post is" : "posts are"} from groups.` : "We found no group there."}` : field.verdict.sentence}</p>
+              <h2>{network ? `The story on ${NAME[network]}` : field.verdict.headline}</h2>
+              <p className="lede">{network ? `We count ${size({ posts: tally.own + tally.same, views: tally.views, likes: tally.likes }, big)}. ${tally.same ? `${n(tally.same)} ${tally.same === 1 ? "post is" : "posts are"} from groups.` : "We found no group there."}` : field.verdict.sentence}</p>
               <ul className="tally">
                 <li><Sunflower /><span><b>{n(tally.own)}</b> on their own</span></li>
                 <li><Tulip /><span><b>{n(tally.same)}</b> in groups</span></li>
@@ -292,7 +278,6 @@ export function App({ cases }: { cases: CaseCard[] }) {
           )}
           <div className="row">
             <button className={`btn ${groups ? "wire" : ""}`} onClick={under}>Look underground</button>
-            {groups > 0 && !guide.question && <button className="btn plain" onClick={() => remove(!without)}>{without ? "Put the groups back" : "Remove the groups"}</button>}
             {guide.question && <button className="btn plain" onClick={() => { guide.reset(); surface(); }}>Back to the result</button>}
           </div>
         </section>

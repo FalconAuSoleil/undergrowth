@@ -13,11 +13,10 @@ Then look underground. The accounts of a group share a root, even when they are 
 
 Made for *Build the future with the Gemini API: New Year Virtual Hackathon*, January 2027.
 
-## Three things to do
+## Two things to do
 
 1. **See the themes and their size.** Each garden shows its views, and how much of them comes from groups.
 2. **Look underground.** Click a bulb to see what a group did: how many accounts, how fast, on which networks, and how many views it has.
-3. **Remove the groups.** The tulips go away, and you see what is left of the story.
 
 You can also keep one network, or ask a question. Gemini answers and moves the camera to the facts.
 
@@ -37,7 +36,7 @@ You can also keep one network, or ask a question. Gemini answers and moves the c
 | **Listener** | `gemini-3.5-flash-lite` | Listens to the videos and writes down what people say, word for word. Sound only, first three minutes. |
 | Sorter | `gemini-helium`, `gemini-3.5-flash-lite` | Finds the themes in what people write and say. Then it puts every post in a theme, and removes the ones about something else. |
 | Explainer | `gemini-helium` | Names each group, says what its text asks, and looks for an ordinary reason. It can remove a group when the shared words mean nothing. |
-| Guide | `gemini-helium` | Answers questions with function calls that move the 3D camera, open the cards, keep one network or remove the groups. |
+| Guide | `gemini-helium` | Answers questions with function calls that move the 3D camera, open the cards or keep one network. |
 
 All calls use the Interactions API with `@google/genai`. Typed answers use a JSON schema and are checked again with Zod.
 
@@ -77,7 +76,7 @@ A search costs about 0.45 $. Two brakes protect the bill: each run has its own m
 
 - We see some of the public posts, not all of them. The numbers are **not** a share of the internet.
 - The search words decide what we find. When people disagree, we search the words of each side.
-- When you remove the groups, we subtract only their own views. We cannot know how many people saw other posts because of them.
+- We count only the views of the groups themselves. We cannot know how many people saw other posts because of them.
 - We do not read private groups or X.
 - We miss a text that people change a lot, or translate.
 - On Instagram we only search video posts.

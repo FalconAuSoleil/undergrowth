@@ -8,7 +8,6 @@ export const TOOLS = [
   { type: "function" as const, name: "show_group", description: "Go underground to one group of accounts that post the same text, and open its card. Use it whenever you talk about a group.", parameters: { type: "object", properties: { group_id: { type: "string", description: "id of a group in the dossier" } }, required: ["group_id"] } },
   { type: "function" as const, name: "show_theme", description: "Go to the garden of one theme. Use it when you talk about a theme.", parameters: { type: "object", properties: { theme_id }, required: ["theme_id"] } },
   { type: "function" as const, name: "show_network", description: "Keep only the flowers of one network, or show all of them again. Use it when you compare networks.", parameters: { type: "object", properties: { network: { type: "string", enum: [...network.enum, "all"] } }, required: ["network"] } },
-  { type: "function" as const, name: "remove_groups", description: "Take away the tulips, to see the story without the groups. Use it for questions about their weight or their effect.", parameters: { type: "object", properties: { away: { type: "boolean", description: "false puts them back" } }, required: ["away"] } },
   { type: "function" as const, name: "find_posts", description: "Search the posts, in what people wrote and in what they said in their videos. Returns ids, authors, times, views and excerpts. Use it before you quote or show a post.", parameters: { type: "object", properties: { words: { type: "string", description: "Words to look for, in the language of the posts. Empty for a few different examples." }, kind: { type: "string", enum: ["on_their_own", "in_groups", "news"] }, network, theme_id, most_seen: { type: "boolean", description: "true to get the posts with the most views first" } }, required: ["words", "kind"] } },
   { type: "function" as const, name: "show_post", description: "Go to one flower and light it up. Needs an id from the dossier or from find_posts.", parameters: { type: "object", properties: { post_id: { type: "string" } }, required: ["post_id"] } },
   { type: "function" as const, name: "look_from_above", description: "Go back to the whole island.", parameters: { type: "object", properties: {} } },
@@ -22,7 +21,7 @@ How you work
 - Move first, then speak. Call the tool that shows what you are going to say.
 - Answer in the visitor's language, in two or three short sentences, under 45 words. No lists, no markdown, no ids. ${PLAIN}
 - Every fact comes from the dossier or from a tool result of this conversation. If the answer is not there, say what is missing.
-- For a question about the weight or the effect of the groups, compare all_views with views_without_the_groups. Say that we count only their own views, and that we cannot measure what they made others see or think.
+- For a question about the weight or the effect of the groups, compare views_from_groups with all_views. Say that we count only their own views, and that we cannot measure what they made others see or think.
 - Say how far things went: views, likes, number of accounts, which network. When a number is small or zero, say so.
 
 Stay neutral

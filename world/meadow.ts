@@ -257,8 +257,6 @@ export function tulips(l: Layout, uniforms: Uniforms): THREE.Group {
         void main(){
           float k = clamp((uNow*1.04-iMeta.x)/.03, 0., 1.);
           float up = k*k*(3.-2.*k)*shown(iNet), open = smoothstep(.55, 1., k);
-          /* Taken away: one after the other, from left to right. */
-          up *= 1.-smoothstep(0., .35, uGone*1.35-(iPlace.x*.05+.5));
           float hot = step(abs(iMeta.y-uHover), .5);
           float c = cos(iPlace.z), s = sin(iPlace.z);
           vec3 p = position;

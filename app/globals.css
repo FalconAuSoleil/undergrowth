@@ -121,8 +121,8 @@ dialog h2 { font-size: 38px; } dialog h4 { margin-top: 22px; font-weight: 750; f
   .panel { bottom: calc(var(--gap) + 70px); } .panel.solo { bottom: var(--gap); } .panel.home { bottom: auto; }
   .card { top: auto; bottom: calc(var(--gap) + 66px); max-height: 56vh; left: var(--gap); width: auto; }
   .pin.group > button { font-size: 14.5px; max-width: 120px; } .pin.plot > div { font-size: 13px; padding: 4px 8px 5px; max-width: 170px; } .pin.plot small, .pin.group small { font-size: 12.5px; }
-  /* A small screen names the themes and their size. The share of the groups is one tap away. */
-  .pin.plot em { display: none; } .without .pin.plot em { display: inline; }
+  /* A small screen names the themes and their size. */
+  .pin.plot em { display: none; }
   .tally { margin-top: 12px; gap: 6px 14px; font-size: 14px; } .tally svg { width: 18px; height: 18px; } .tally li { gap: 6px; }
   .nets { margin-top: 12px; gap: 6px; font-size: 13.5px; } .nets button { padding: 5px 9px 6px; }
   .row { margin-top: 14px; gap: 8px; } .panel:not(.home) .row .btn { padding: 11px 13px; font-size: 15px; }

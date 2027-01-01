@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { busiestHour, percent, remaining, signsOf, together, weigh } from "../lib/detect/impact";
+import { busiestHour, percent, signsOf, split, together, weigh } from "../lib/detect/impact";
 import { post } from "./make";
 
 describe("the weight of a group", () => {
-  it("is what disappears when its posts are removed", () => {
-    const posts = [post({ views: 900 }), post({ views: 100, platform: "youtube" }), post({ views: 50, platform: "youtube" })];
+  it("is counted apart from the people on their own, network by network", () => {
+    const posts = [post({ views: 900 }), post({ views: 100, platform: "youtube" }), post({ views: 50, platform: "youtube" }), post({ platform: "press" })];
     const field = { posts, groups: [{ postIds: [posts[1].id] }] as never };
-    expect(weigh(remaining(field, null, false)).views).toBe(1050);
-    expect(weigh(remaining(field, null, true)).views).toBe(950);
-    expect(weigh(remaining(field, "youtube", true))).toMatchObject({ posts: 1, views: 50 });
+    const all = split(field);
+    expect([weigh(all.own).views, weigh(all.groups).views]).toEqual([950, 100]);
+    const one = split(field, "youtube");
+    expect([one.own.length, one.groups.length]).toEqual([1, 1]);
   });
   it("says what accounts did besides sharing a text", () => {
     const m = 60_000;

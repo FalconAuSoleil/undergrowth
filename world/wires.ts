@@ -137,13 +137,13 @@ export function sharedRoots(l: Layout, uniforms: Uniforms): THREE.Group {
       uniforms,
       vertexShader: `attribute vec4 aMeta; attribute vec3 aColor; varying vec4 vM; varying vec3 vN; varying vec3 vW; varying vec3 vC; void main(){ vM=aMeta; vN=normal; vW=position; vC=aColor; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
       fragmentShader: /* glsl */ `
-        uniform float uTime; uniform float uNow; uniform float uDig; uniform float uRoot; uniform float uGone;
+        uniform float uTime; uniform float uNow; uniform float uDig; uniform float uRoot;
         varying vec4 vM; varying vec3 vN; varying vec3 vW; varying vec3 vC;
         void main(){
           float born = smoothstep(vM.y, vM.y+.03, uNow*1.04);
           /* Roots appear from the flowers down, as we dig. */
           float shown = smoothstep(.30,.80,uDig);
-          if(born < .01 || vM.x > shown*1.02 || uGone > .5) discard;
+          if(born < .01 || vM.x > shown*1.02) discard;
           float lit = uRoot < -.5 ? 1. : step(abs(vM.z-uRoot), .5);
           vec3 v = normalize(cameraPosition-vW), n = normalize(vN);
           float d = .45+.55*max(dot(n, normalize(vec3(.3,.8,.5))), 0.);

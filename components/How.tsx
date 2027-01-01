@@ -18,8 +18,6 @@ export function How({ ref, field }: { ref: Ref<HTMLDialogElement>; field: Field 
       <p>Sometimes {PEOPLE} or more accounts post the same text. Then their flowers become tulips, and they share a root. A simple rule decides this, not Gemini. Gemini can remove a group. It can never add one.</p>
       <h4>4. We check if they work together</h4>
       <p>We say so when half of the posts come within one hour, and the rest of the story is much slower. Or when the same accounts share several texts, or post one text many times.</p>
-      <h4>5. You can remove the groups</h4>
-      <p>Then you see how big the story is without them. We count only their own views. We cannot know how many people saw other posts because of them.</p>
       <h4>A group is not always bad</h4>
       <p>Unions, clubs and news pages work together too. We show what accounts did. We cannot see why, and we never say who is responsible.</p>
       <h4>What we cannot see</h4>

@@ -58,14 +58,13 @@ export class World {
   /** The theme we are looking at: it keeps its name, the others hide theirs. */
   private theme: string | null = null;
   private only = 0;
-  private gone = 0;
   onFrame: ((pins: Pin[], now: number) => void) | null = null;
 
   constructor(private canvas: HTMLCanvasElement, private opts: { blades?: number; still?: boolean } = {}) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", stencil: false, depth: false });
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.uniforms = {
-      uTime: { value: 0 }, uNow: { value: 1 }, uDig: { value: 0 }, uHover: { value: -1 }, uFocus: { value: 0 }, uPixel: { value: 0.0006 }, uRoot: { value: -1 }, uNet: { value: -1 }, uOnly: { value: 0 }, uGone: { value: 0 },
+      uTime: { value: 0 }, uNow: { value: 1 }, uDig: { value: 0 }, uHover: { value: -1 }, uFocus: { value: 0 }, uPixel: { value: 0.0006 }, uRoot: { value: -1 }, uNet: { value: -1 }, uOnly: { value: 0 },
       uSun: { value: new THREE.Vector3(-0.58, 0.55, -0.6).normalize() }, uMap: { value: blank() }, uPitch: { value: 0 }, uAspect: { value: 1 }, uSunAt: { value: new THREE.Vector2(0.8, 0.8) },
     };
     this.scene.add(sky(this.uniforms), island(this.uniforms).group, air(this.uniforms));
@@ -102,7 +101,7 @@ export class World {
     this.uniforms.uRoot.value = -1;
     this.uniforms.uFocus.value = 0;
     this.uniforms.uHover.value = -1;
-    this.uniforms.uOnly.value = this.uniforms.uGone.value = this.only = this.gone = 0;
+    this.uniforms.uOnly.value = this.only = 0;
     this.pinned = null;
   }
 
@@ -111,9 +110,6 @@ export class World {
     this.only = network ? 1 : 0;
     if (network) this.uniforms.uNet.value = NETS.indexOf(network);
   }
-
-  /** Takes away the posts that share their words, or puts them back. */
-  remove(away: boolean) { this.gone = away ? 1 : 0; }
 
   /** Replays the event from its first post to its last. */
   grow(seconds: number, done?: () => void) {
@@ -214,7 +210,7 @@ export class World {
     const x = px - r.left;
     const y = py - r.top;
     for (const s of this.spots) {
-      if (s.birth > this.now * 1.04 || (this.gone && s.group >= 0) || (this.only && NETS.indexOf(s.post.platform) !== this.uniforms.uNet.value)) continue;
+      if (s.birth > this.now * 1.04 || (this.only && NETS.indexOf(s.post.platform) !== this.uniforms.uNet.value)) continue;
       const wide = s.post.platform === "press" ? 0.2 : s.group >= 0 ? 0.16 : headOf(s, l.spacing);
       const tall = s.post.platform === "press" ? 0.5 : s.group >= 0 ? tulipOf(s) * 0.86 : s.tall;
       const top = this.project(s.x, s.y + tall, s.z);
@@ -299,7 +295,6 @@ export class World {
     if (Math.abs(this.dig - this.digGoal) < 0.004) this.dig = this.digGoal;
     this.uniforms.uDig.value = this.dig;
     this.uniforms.uOnly.value = damp(this.uniforms.uOnly.value as number, this.only, 4, dt);
-    this.uniforms.uGone.value = THREE.MathUtils.clamp((this.uniforms.uGone.value as number) + Math.sign(this.gone - (this.uniforms.uGone.value as number)) * dt * 0.7, 0, 1);
     if (this.drift && this.clock > this.manualUntil) this.shot.az += dt * 0.035;
     const c = this.cam;
     const s = this.shot;

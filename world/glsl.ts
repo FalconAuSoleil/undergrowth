@@ -12,8 +12,6 @@ uniform sampler2D uMap;
 /* One network alone: its number, and how far the change has gone. */
 uniform float uNet;
 uniform float uOnly;
-/* 1 when the posts that share their words are taken away. */
-uniform float uGone;
 ${HEIGHT_GLSL}
 /* Whole-number hash: float hashes round differently from one graphics card to the next, and clouds turn into tiles. */
 float cell(ivec2 p){
