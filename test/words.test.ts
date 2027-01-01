@@ -11,8 +11,9 @@ const ui = readdirSync("components").filter((f) => f.endsWith(".tsx")).flatMap((
 });
 const fields = readdirSync("public/cases").filter((f) => f !== "index.json").map((f) => JSON.parse(readFileSync(`public/cases/${f}`, "utf8")) as Field);
 const ps = Array.from({ length: 200 }, () => post({ views: 1_234_567 }));
-const results = [0, 20, 150].map((k) => judge(ps, [{ postIds: ps.slice(0, k).map((p) => p.id) }])).concat(judge(ps.slice(0, 5), []));
-const ours = [...ui, ...results.flatMap((v) => [v.headline, v.sentence]), ...fields.flatMap((f) => [f.plan.context, ...f.stories.map((s) => s.title), ...f.groups.flatMap((g) => [g.name, g.why])])];
+const some = (a: number, b: number, hour: number) => ({ postIds: ps.slice(a, b).map((p) => p.id), signs: { hour, rush: hour > 2, again: 0, repeat: 0 } });
+const results = [judge(ps.slice(0, 5), []), judge(ps, []), judge(ps, [some(0, 20, 1)]), judge(ps, [some(0, 20, 20)]), judge(ps, [some(0, 20, 20), some(20, 30, 1)]), judge(ps, [some(0, 20, 20), some(20, 30, 10)])];
+const ours = [...ui, ...results.flatMap((v) => [v.headline, v.sentence]), ...fields.flatMap((f) => [f.plan.context, ...f.themes.map((s) => s.title), ...f.groups.flatMap((g) => [g.name, g.does, g.why])])];
 
 describe("our own words", () => {
   it("are found at all", () => expect(ours.length).toBeGreaterThan(40));

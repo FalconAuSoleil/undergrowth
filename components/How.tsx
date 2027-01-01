@@ -11,15 +11,17 @@ export function How({ ref, field }: { ref: Ref<HTMLDialogElement>; field: Field 
     <dialog ref={ref} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
       <h2 tabIndex={-1} autoFocus style={{ outline: "none" }}>How it works</h2>
       <h4>1. We look at the big networks</h4>
-      <p>We search public posts on TikTok, Instagram, YouTube and Facebook. We add news articles from Google News. Each post becomes a flower. More views make a taller flower.</p>
-      <h4>2. Gemini listens</h4>
-      <p>Gemini listens to the videos and writes down what people say. So we can compare words that nobody typed.</p>
-      <h4>3. We compare the words</h4>
-      <p>Sometimes {PEOPLE} or more accounts use the same text. Then their flowers become tulips, and they share a root. A simple rule decides this, not Gemini.</p>
-      <h4>4. Gemini looks for an ordinary reason</h4>
-      <p>It can be a song, a petition or a news clip. Gemini can remove a group. It can never add one.</p>
-      <h4>Same words does not mean fake</h4>
-      <p>Fans, clubs and news pages often share the same text. We never say who is responsible, or who started a story.</p>
+      <p>We search public posts on TikTok, Instagram, YouTube and Facebook, and news articles on Google News. Each post becomes a flower. More views make a taller flower.</p>
+      <h4>2. Gemini listens, and finds the themes</h4>
+      <p>Gemini writes down what people say in the videos. Then it finds what people post about. Each theme has its own garden.</p>
+      <h4>3. We look for groups</h4>
+      <p>Sometimes {PEOPLE} or more accounts post the same text. Then their flowers become tulips, and they share a root. A simple rule decides this, not Gemini. Gemini can remove a group. It can never add one.</p>
+      <h4>4. We check if they work together</h4>
+      <p>We say so when half of the posts come within one hour, and the rest of the story is much slower. Or when the same accounts share several texts, or post one text many times.</p>
+      <h4>5. You can remove the groups</h4>
+      <p>Then you see how big the story is without them. We count only their own views. We cannot know how many people saw other posts because of them.</p>
+      <h4>A group is not always bad</h4>
+      <p>Unions, clubs and news pages work together too. We show what accounts did. We cannot see why, and we never say who is responsible.</p>
       <h4>What we cannot see</h4>
       <p>We see some of the public posts, not all of them. We cannot read private groups or X. We can miss a text that people change a lot. Facebook hides the views of photos and texts, so we use likes there.</p>
       <h4>People stay private</h4>

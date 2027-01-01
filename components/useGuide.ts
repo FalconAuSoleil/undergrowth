@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { percent, remaining, together, weigh } from "@/lib/detect/impact";
 import { matcher } from "@/lib/detect/text";
-import type { Field, Post } from "@/lib/types";
+import type { Field, Platform, Post } from "@/lib/types";
 import { NAME, total } from "@/lib/words";
 
 export interface Moves {
   surface(): void;
   under(): void;
   showGroup(id: string): void;
-  showNetwork(id: string): void;
+  showTheme(id: string): void;
+  only(network: Platform | null): void;
+  remove(away: boolean): void;
   showPost(id: string): void;
   replay(): void;
 }
 
-interface Call { id: string; name: string; args: { group_id?: string; network?: string; words?: string; kind?: string; most_seen?: boolean; post_id?: string } }
+interface Call { id: string; name: string; args: { group_id?: string; network?: string; words?: string; kind?: string; most_seen?: boolean; theme_id?: string; away?: boolean; post_id?: string } }
 
 /** What Gemini knows about the field: the measurements, not the raw posts. It asks for those with find_posts. */
 export const dossier = (f: Field): string =>
@@ -22,13 +25,20 @@ export const dossier = (f: Field): string =>
     days: [f.plan.from, f.plan.to].map((t) => new Date(t).toISOString().slice(0, 10)),
     result: f.verdict,
     networks: f.networks.map((v) => ({ id: v.platform, name: NAME[v.platform], posts: v.posts, views: v.views, likes: v.likes, videos_heard_by_gemini: v.heard, missing: v.missing })),
-    what_people_talk_about: f.stories.map((s) => ({ title: s.title, posts: s.postIds.length, views: total(s.postIds.map((id) => f.posts.find((p) => p.id === id)?.views ?? null)) })),
-    groups_with_the_same_words: f.groups.map((g) => ({ id: g.id, name: g.name, posts: g.postIds.length, accounts: g.accounts, networks: g.networks.map((v) => NAME[v]), words_are: g.how, hours_between_first_and_last: Math.round(g.spread / 360) / 10, views: g.views, ordinary_reason: g.why })),
+    themes: f.themes.map((t) => {
+      const mine = f.posts.filter((p) => t.postIds.includes(p.id) && p.platform !== "press");
+      const held = new Set(f.groups.flatMap((g) => g.postIds));
+      const g = mine.filter((p) => held.has(p.id));
+      return { id: t.id, title: t.title, ...weigh(mine), from_groups: { posts: g.length, views: weigh(g).views, share_of_views: percent(weigh(g).views, weigh(mine).views) } };
+    }),
+    all_views: weigh(f.posts).views,
+    views_without_the_groups: weigh(remaining(f, null, true)).views,
+    groups: f.groups.map((g) => ({ id: g.id, name: g.name, posts: g.postIds.length, accounts: g.accounts, networks: g.networks.map((v) => NAME[v]), words_are: g.how, what_it_says: g.does, seem_to_work_together: together(g), posts_in_busiest_hour: g.signs.hour, accounts_that_share_another_text: g.signs.again, accounts_that_posted_it_several_times: g.signs.repeat, themes: f.themes.filter((t) => g.postIds.some((id) => t.postIds.includes(id))).map((t) => t.title), hours_between_first_and_last: Math.round(g.spread / 360) / 10, views: g.views, ordinary_reason: g.why })),
     most_seen: [...f.posts].filter((p) => p.views !== null).sort((a, b) => b.views! - a.views!).slice(0, 5).map(brief),
     set_aside_because_off_topic: f.dropped,
   });
 
-const DOING: Record<string, string> = { show_group: "Opening this group…", show_network: "Going to this garden…", find_posts: "Reading posts…", show_post: "Going closer…", look_from_above: "Going back up…", look_underground: "Going underground…", replay: "Going back to the first post…" };
+const DOING: Record<string, string> = { show_group: "Opening this group…", show_theme: "Going to this theme…", show_network: "Keeping one network…", remove_groups: "Removing the groups…", find_posts: "Reading posts…", show_post: "Going closer…", look_from_above: "Going back up…", look_underground: "Going underground…", replay: "Going back to the first post…" };
 
 export function useGuide(field: Field | null, moves: Moves) {
   const [question, setQuestion] = useState<string | null>(null);
@@ -50,16 +60,24 @@ export function useGuide(field: Field | null, moves: Moves) {
         m.showGroup(g.id);
         return { shown: true, posts_on_screen: g.exhibit.map((id) => f.posts.find((p) => p.id === id)).filter((p): p is Post => !!p).map(brief) };
       }
-      case "show_network":
-        if (!f.networks.some((v) => v.platform === c.args.network && v.posts)) return { error: "We have no posts from there." };
-        m.showNetwork(c.args.network!);
+      case "show_theme":
+        if (!f.themes.some((t) => t.id === c.args.theme_id)) return { error: "No such theme. Use an id from the dossier." };
+        m.showTheme(c.args.theme_id!);
         return { shown: true };
+      case "show_network": {
+        if (c.args.network === "all") { m.only(null); return { shown: true }; }
+        if (!f.networks.some((v) => v.platform === c.args.network && v.posts)) return { error: "We have no posts from there." };
+        m.only(c.args.network as Platform);
+        return { shown: true };
+      }
+      case "remove_groups": m.remove(c.args.away !== false); return { shown: true };
       case "find_posts": {
         const held = new Set(f.groups.flatMap((g) => g.postIds));
+        const theme = f.themes.find((t) => t.id === c.args.theme_id);
         const hit = c.args.words?.trim() ? matcher(c.args.words.split(/\s+/)) : () => true;
         const list = f.posts.filter((p) =>
-          (c.args.kind === "news" ? p.platform === "press" : c.args.kind === "same_words" ? held.has(p.id) : p.platform !== "press" && !held.has(p.id)) &&
-          (!c.args.network || p.platform === c.args.network) && hit(`${p.text} ${p.heard ?? ""}`));
+          (c.args.kind === "news" ? p.platform === "press" : c.args.kind === "in_groups" ? held.has(p.id) : p.platform !== "press" && !held.has(p.id)) &&
+          (!c.args.network || p.platform === c.args.network) && (!theme || theme.postIds.includes(p.id)) && hit(`${p.text} ${p.heard ?? ""}`));
         if (c.args.most_seen) return { matches: list.length, posts: [...list].sort((a, b) => (b.views ?? 0) - (a.views ?? 0)).slice(0, 8).map(brief) };
         const stride = Math.max(1, list.length / 10);
         return { matches: list.length, posts: Array.from({ length: Math.min(10, list.length) }, (_, i) => brief(list[Math.floor(i * stride)])) };

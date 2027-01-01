@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { BloomEffect, EffectComposer, EffectPass, RenderPass, ToneMappingEffect, ToneMappingMode, VignetteEffect } from "postprocessing";
-import type { Field } from "../lib/types";
+import type { Field, Platform } from "../lib/types";
 import { air, island, sky } from "./island";
 import { height, layout, type Layout, R, type Spot } from "./layout";
-import { daisies, grass, headOf, sunflowers, tulipOf, tulips, type Uniforms } from "./meadow";
+import { daisies, grass, headOf, NETS, sunflowers, tulipOf, tulips, type Uniforms } from "./meadow";
 import { roots, sharedRoots } from "./wires";
 
 export interface Pin {
@@ -55,13 +55,17 @@ export class World {
   private manualUntil = 0;
   private clock = 0;
   private pinned: string | null = null;
+  /** The theme we are looking at: it keeps its name, the others hide theirs. */
+  private theme: string | null = null;
+  private only = 0;
+  private gone = 0;
   onFrame: ((pins: Pin[], now: number) => void) | null = null;
 
   constructor(private canvas: HTMLCanvasElement, private opts: { blades?: number; still?: boolean } = {}) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", stencil: false, depth: false });
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.uniforms = {
-      uTime: { value: 0 }, uNow: { value: 1 }, uDig: { value: 0 }, uHover: { value: -1 }, uFocus: { value: 0 }, uPixel: { value: 0.0006 }, uRoot: { value: -1 },
+      uTime: { value: 0 }, uNow: { value: 1 }, uDig: { value: 0 }, uHover: { value: -1 }, uFocus: { value: 0 }, uPixel: { value: 0.0006 }, uRoot: { value: -1 }, uNet: { value: -1 }, uOnly: { value: 0 }, uGone: { value: 0 },
       uSun: { value: new THREE.Vector3(-0.58, 0.55, -0.6).normalize() }, uMap: { value: blank() }, uPitch: { value: 0 }, uAspect: { value: 1 }, uSunAt: { value: new THREE.Vector2(0.8, 0.8) },
     };
     this.scene.add(sky(this.uniforms), island(this.uniforms).group, air(this.uniforms));
@@ -98,8 +102,18 @@ export class World {
     this.uniforms.uRoot.value = -1;
     this.uniforms.uFocus.value = 0;
     this.uniforms.uHover.value = -1;
+    this.uniforms.uOnly.value = this.uniforms.uGone.value = this.only = this.gone = 0;
     this.pinned = null;
   }
+
+  /** Shows one network alone, or all of them. */
+  show(network: Platform | null) {
+    this.only = network ? 1 : 0;
+    if (network) this.uniforms.uNet.value = NETS.indexOf(network);
+  }
+
+  /** Takes away the posts that share their words, or puts them back. */
+  remove(away: boolean) { this.gone = away ? 1 : 0; }
 
   /** Replays the event from its first post to its last. */
   grow(seconds: number, done?: () => void) {
@@ -132,6 +146,7 @@ export class World {
     this.uniforms.uFocus.value = 0;
     this.uniforms.uHover.value = -1;
     this.pinned = null;
+    this.theme = null;
   }
 
   focusGroup(id: string) {
@@ -148,11 +163,12 @@ export class World {
     return true;
   }
 
-  /** Goes to the garden of one network. */
-  focusPlot(platform: string) {
-    const p = this.plan?.plots.find((x) => x.platform === platform);
+  /** Goes to the garden of one theme. */
+  focusTheme(id: string) {
+    const p = this.plan?.plots.find((x) => x.id === id);
     if (!p) return false;
     this.clear();
+    this.theme = id;
     this.digGoal = 0;
     this.drift = false;
     this.go({ target: new THREE.Vector3(p.x, p.y + 0.4, p.z), az: near(this.cam.az, Math.atan2(p.x, p.z)), el: 0.36, dist: 15 });
@@ -198,7 +214,7 @@ export class World {
     const x = px - r.left;
     const y = py - r.top;
     for (const s of this.spots) {
-      if (s.birth > this.now * 1.04) continue;
+      if (s.birth > this.now * 1.04 || (this.gone && s.group >= 0) || (this.only && NETS.indexOf(s.post.platform) !== this.uniforms.uNet.value)) continue;
       const wide = s.post.platform === "press" ? 0.2 : s.group >= 0 ? 0.16 : headOf(s, l.spacing);
       const tall = s.post.platform === "press" ? 0.5 : s.group >= 0 ? tulipOf(s) * 0.86 : s.tall;
       const top = this.project(s.x, s.y + tall, s.z);
@@ -244,10 +260,10 @@ export class World {
     const signs = l.plots
       .map((p) => ({ p, at: this.project(p.x, p.y + 0.5, p.z), far: this.camera.position.distanceTo(new THREE.Vector3(p.x, p.y, p.z)) }))
       .sort((a, b) => a.far - b.far);
-    const [w, h] = small ? [96, 44] : [132, 54];
+    const [w, h] = small ? [158, 44] : [216, 56];
     const boxes: { x: number; top: number }[] = [];
     for (const { p, at } of signs) {
-      let stem = small ? 46 : 84;
+      let stem = small ? 30 : 84;
       for (let i = 0; i < 12; i++) {
         const top = at.y - stem;
         const hit = boxes.find((b) => Math.abs(b.x - at.x) < w && Math.abs(b.top - top) < h);
@@ -255,11 +271,11 @@ export class World {
         stem = at.y - hit.top + h;
       }
       boxes.push({ x: at.x, top: at.y - stem });
-      out.push({ id: p.platform, kind: "plot", x: at.x, y: at.y, stem, visible: at.ok && this.dig < 0.15 && !this.pinned });
+      out.push({ id: p.id, kind: "plot", x: at.x, y: at.y, stem, visible: at.ok && this.dig < 0.15 && !this.pinned && (!this.theme || this.theme === p.id) });
     }
     // The largest groups are named first. A name that would cover another one waits for a click on its bulb.
     const named: { x: number; y: number }[] = [];
-    const [gw, gh] = small ? [112, 62] : [156, 66];
+    const [gw, gh] = small ? [112, 62] : [134, 72];
     l.bulbs.forEach((b, i) => {
       const p = this.project(b.x, b.y - b.size * 0.5, b.z);
       const room = only >= 0 ? only === i : !named.some((o) => Math.abs(o.x - p.x) < gw && Math.abs(o.y - p.y) < gh);
@@ -282,6 +298,8 @@ export class World {
     this.dig = damp(this.dig, this.digGoal, 1.9, dt);
     if (Math.abs(this.dig - this.digGoal) < 0.004) this.dig = this.digGoal;
     this.uniforms.uDig.value = this.dig;
+    this.uniforms.uOnly.value = damp(this.uniforms.uOnly.value as number, this.only, 4, dt);
+    this.uniforms.uGone.value = THREE.MathUtils.clamp((this.uniforms.uGone.value as number) + Math.sign(this.gone - (this.uniforms.uGone.value as number)) * dt * 0.7, 0, 1);
     if (this.drift && this.clock > this.manualUntil) this.shot.az += dt * 0.035;
     const c = this.cam;
     const s = this.shot;

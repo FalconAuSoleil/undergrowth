@@ -10,8 +10,7 @@
     "start": "next start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "case": "tsx --env-file-if-exists=.env.local scripts/collect-case.ts",
-    "eval": "tsx --env-file-if-exists=.env.local scripts/eval.ts"
+    "case": "tsx --env-file-if-exists=.env.local scripts/collect-case.ts"
   },
   "dependencies": {
     "@google/genai": "3.12.0",

@@ -57,6 +57,8 @@ h2 { font-weight: 800; font-size: clamp(32px, 3.9vw, 58px); line-height: .98; le
 .tally li { display: flex; align-items: center; gap: 9px; list-style: none; } .tally { padding: 0; }
 .tally b { font-weight: 750; font-variant-numeric: tabular-nums; }
 .tally svg { width: 22px; height: 22px; flex: none; }
+.nets { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; font-size: 15px; }
+.nets button { padding: 6px 12px 7px; border-radius: 9px; background: #fffdf7b0; font-weight: 600; } .nets button:hover { background: #fffdf7; } .nets button[aria-pressed="true"] { background: #17271c; color: #fffdf7; }
 .row { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
 
 .paper { background: #fffdf7; color: #17271c; --ink-soft: #17271cc4; border-radius: 16px; padding: 18px 20px 20px; box-shadow: 0 24px 60px -30px #12303a90; width: fit-content; max-width: min(620px, 100%); }
@@ -70,12 +72,13 @@ h2 { font-weight: 800; font-size: clamp(32px, 3.9vw, 58px); line-height: .98; le
 .pins { position: absolute; inset: 0; pointer-events: none; isolation: isolate; overflow: hidden; }
 .pin { position: absolute; left: 0; top: 0; will-change: transform; transition: opacity .35s; pointer-events: none; }
 .pin.off { opacity: 0; } .pin.off * { pointer-events: none !important; }
-.pin > button, .pin > div { position: absolute; transform: translate(-50%, -100%); width: max-content; max-width: 210px; text-align: center; font-size: 15px; line-height: 1.2; font-weight: 700; }
+.pin > button, .pin > div { position: absolute; transform: translate(-50%, -100%); width: max-content; max-width: 240px; text-align: center; font-size: 15px; line-height: 1.2; font-weight: 700; }
 .pin.plot > div { margin-top: calc(-1 * var(--stem, 80px)); padding: 7px 13px 8px; background: #fffdf7; color: #17271c; border-radius: 10px; box-shadow: 0 14px 34px -16px #12303a90; }
 .pin.plot > div::after { content: ""; position: absolute; left: 50%; top: 100%; height: var(--stem, 80px); width: 2px; margin-left: -1px; background: linear-gradient(#fffdf7, #fffdf780); }
-.pin.plot small { display: block; font-weight: 450; font-size: 14px; }
+.pin.plot small { display: block; font-weight: 450; font-size: 14px; } .pin.plot small span { white-space: nowrap; } .pin.plot em { font-style: normal; font-weight: 700; color: #b32a14; margin-left: 5px; white-space: nowrap; }
 .pin.group > button { pointer-events: auto; transform: translate(-50%, 6px); font-size: 18px; font-weight: 750; color: #fff; text-shadow: 0 0 12px #0b0f14, 0 0 4px #0b0f14; max-width: 150px; }
 .pin.group small { display: block; font-weight: 450; font-size: 14px; color: #eef3eed6; }
+.pin.group em { display: block; font-style: normal; font-weight: 700; color: #ffb3a1; }
 .pin.group > button:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 
 .tip { position: absolute; left: 0; top: 0; max-width: 330px; background: #fffdf7; color: #17271c; border-radius: 12px; padding: 12px 15px 13px; font-size: 15px; line-height: 1.4; pointer-events: none; box-shadow: 0 18px 44px -18px #2b170770; }
@@ -90,7 +93,8 @@ h2 { font-weight: 800; font-size: clamp(32px, 3.9vw, 58px); line-height: .98; le
 .card h4 { margin-top: 24px; font-size: 15px; font-weight: 750; }
 .card a { color: inherit; }
 .card p.tight { margin-top: 6px; }
-.card p.far { margin-top: 6px; } .far b { display: block; font-weight: 800; font-size: 34px; line-height: 1.05; letter-spacing: -.03em; font-variation-settings: "wdth" 80; }
+.card p.far { margin-top: 16px; } .signs { padding: 0; margin: 8px 0 0; list-style: none; } .signs li { margin-top: 6px; padding-left: 15px; position: relative; } .signs li::before { content: ""; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--wire); }
+.far b { display: block; font-weight: 800; font-size: 34px; line-height: 1.05; letter-spacing: -.03em; font-variation-settings: "wdth" 80; }
 .twins { margin-top: 16px; display: grid; gap: 0; }
 .twin { background: #fff; border-radius: 12px; padding: 12px 14px; font-size: 15px; line-height: 1.4; }
 .twin header { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; margin-bottom: 4px; } .twin header b { font-weight: 700; overflow-wrap: anywhere; }
@@ -116,7 +120,12 @@ dialog h2 { font-size: 38px; } dialog h4 { margin-top: 22px; font-weight: 750; f
   .foot { left: var(--gap); width: auto; } .foot .hints { display: none; }
   .panel { bottom: calc(var(--gap) + 70px); } .panel.solo { bottom: var(--gap); } .panel.home { bottom: auto; }
   .card { top: auto; bottom: calc(var(--gap) + 66px); max-height: 56vh; left: var(--gap); width: auto; }
-  .pin.group > button { font-size: 14.5px; max-width: 120px; } .pin.plot > div { font-size: 13.5px; padding: 5px 9px 6px; } .pin.plot small, .pin.group small { font-size: 13px; }
+  .pin.group > button { font-size: 14.5px; max-width: 120px; } .pin.plot > div { font-size: 13px; padding: 4px 8px 5px; max-width: 170px; } .pin.plot small, .pin.group small { font-size: 12.5px; }
+  /* A small screen names the themes and their size. The share of the groups is one tap away. */
+  .pin.plot em { display: none; } .without .pin.plot em { display: inline; }
+  .tally { margin-top: 12px; gap: 6px 14px; font-size: 14px; } .tally svg { width: 18px; height: 18px; } .tally li { gap: 6px; }
+  .nets { margin-top: 12px; gap: 6px; font-size: 13.5px; } .nets button { padding: 5px 9px 6px; }
+  .row { margin-top: 14px; gap: 8px; } .panel:not(.home) .row .btn { padding: 11px 13px; font-size: 15px; }
   h2 { font-size: 29px; } .panel:not(.home) .lede { margin-top: 12px; font-size: 16px; }
   .top nav { gap: 14px; }
 }

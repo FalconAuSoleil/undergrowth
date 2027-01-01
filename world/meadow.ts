@@ -1,9 +1,13 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { COMMON, tint } from "./glsl";
+import type { Platform } from "../lib/types";
 import { height, type Layout, R, random, type Spot } from "./layout";
 
 export type Uniforms = Record<string, THREE.IUniform>;
+
+export const NETS: Platform[] = ["tiktok", "instagram", "youtube", "facebook", "press"];
+const netsOf = (spots: Spot[]): [Float32Array, number] => [Float32Array.from(spots, (s) => NETS.indexOf(s.post.platform)), 1];
 
 /** A single blade: a strip that narrows to a point. */
 function blade(segments: number): THREE.BufferGeometry {
@@ -153,16 +157,16 @@ export function daisies(l: Layout, uniforms: Uniforms): THREE.Mesh {
     meta.set([s.birth, l.own.length + l.tulips.length + i, 0.42 + rnd() * 0.2], i * 3);
   });
   const mesh = new THREE.Mesh(
-    instanced(base, n, { iPlace: [place, 4], iMeta: [meta, 3] }),
+    instanced(base, n, { iPlace: [place, 4], iMeta: [meta, 3], iNet: netsOf(l.press) }),
     new THREE.ShaderMaterial({
       uniforms,
       side: THREE.DoubleSide,
       vertexShader: /* glsl */ `
         ${COMMON}
-        attribute vec4 iPlace; attribute vec3 iMeta; attribute float aKind;
+        attribute vec4 iPlace; attribute vec3 iMeta; attribute float aKind; attribute float iNet;
         varying vec3 vCol;
         void main(){
-          float grow = smoothstep(iMeta.x, iMeta.x+.03, uNow*1.04);
+          float grow = smoothstep(iMeta.x, iMeta.x+.03, uNow*1.04)*shown(iNet);
           float hot = step(abs(iMeta.y-uHover), .5);
           float c = cos(iPlace.z), s = sin(iPlace.z);
           vec2 w = wind(iPlace.xy)*.4;
@@ -241,18 +245,20 @@ export function tulips(l: Layout, uniforms: Uniforms): THREE.Group {
     color.set(tint(s.group), i * 3);
   });
   const flowersMesh = new THREE.Mesh(
-    instanced(tulip(), n, { iPlace: [place, 4], iMeta: [meta, 3], iColor: [color, 3] }),
+    instanced(tulip(), n, { iPlace: [place, 4], iMeta: [meta, 3], iColor: [color, 3], iNet: netsOf(l.tulips) }),
     new THREE.ShaderMaterial({
       uniforms,
       side: THREE.DoubleSide,
       vertexShader: /* glsl */ `
         ${COMMON}
         uniform float uRoot;
-        attribute vec4 iPlace; attribute vec3 iMeta; attribute vec3 iColor; attribute float aT; attribute float aPart;
+        attribute vec4 iPlace; attribute vec3 iMeta; attribute vec3 iColor; attribute float aT; attribute float aPart; attribute float iNet;
         varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vT; varying float vPetal; varying float vSun;
         void main(){
           float k = clamp((uNow*1.04-iMeta.x)/.03, 0., 1.);
-          float up = k*k*(3.-2.*k), open = smoothstep(.55, 1., k);
+          float up = k*k*(3.-2.*k)*shown(iNet), open = smoothstep(.55, 1., k);
+          /* Taken away: one after the other, from left to right. */
+          up *= 1.-smoothstep(0., .35, uGone*1.35-(iPlace.x*.05+.5));
           float hot = step(abs(iMeta.y-uHover), .5);
           float c = cos(iPlace.z), s = sin(iPlace.z);
           vec3 p = position;
@@ -428,18 +434,18 @@ export function sunflowers(l: Layout, uniforms: Uniforms): THREE.Mesh {
     color.set([c[0] * k, c[1] * k, c[2] * k], i * 3);
   });
   const mesh = new THREE.Mesh(
-    instanced(mergeGeometries([stalk(), head()])!, n, { iPlace: [place, 4], iMeta: [meta, 4], iColor: [color, 3] }),
+    instanced(mergeGeometries([stalk(), head()])!, n, { iPlace: [place, 4], iMeta: [meta, 4], iColor: [color, 3], iNet: netsOf(l.own) }),
     new THREE.ShaderMaterial({
       uniforms,
       side: THREE.DoubleSide,
       vertexShader: /* glsl */ `
         ${COMMON}
-        attribute vec4 iPlace; attribute vec4 iMeta; attribute vec3 iColor; attribute float aT; attribute float aKind;
+        attribute vec4 iPlace; attribute vec4 iMeta; attribute vec3 iColor; attribute float aT; attribute float aKind; attribute float iNet;
         varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vT; varying float vKind; varying float vSun; varying vec2 vDisc;
         void main(){
           float k = clamp((uNow*1.04-iMeta.x)/.035, 0., 1.);
           float up = k*k*(3.-2.*k), open = smoothstep(.5, 1., k);
-          up *= 1.+.12*sin(up*3.14159);
+          up *= (1.+.12*sin(up*3.14159))*shown(iNet);
           float hot = step(abs(iMeta.y-uHover), .5);
           float tall = iPlace.w*up*(1.+hot*.12);
           float c = cos(iPlace.z), s = sin(iPlace.z);

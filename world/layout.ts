@@ -1,4 +1,4 @@
-import type { Field, Group, Platform, Post } from "../lib/types";
+import type { Field, Group, Post } from "../lib/types";
 
 /** Where everything stands. Pure maths, no rendering: same field in, same island out. */
 
@@ -20,14 +20,14 @@ export interface Spot {
   tall: number;
 }
 
-/** Rows of tulips: the posts of one group on one network. */
+/** Rows of tulips: the posts of one group in one theme. */
 export interface Bed { group: number; x: number; y: number; z: number; rot: number; w: number; d: number; rows: number; gap: number }
 
 /** One bulb per group. Its tulips can stand in several gardens. */
 export interface Bulb { group: Group; x: number; y: number; z: number; size: number }
 
-/** One network, one garden. */
-export interface Plot { platform: Platform; count: number; x: number; y: number; z: number }
+/** One theme, one garden. */
+export interface Plot { id: string; x: number; y: number; z: number }
 
 export interface Layout {
   own: Spot[];
@@ -72,7 +72,6 @@ export function random(seed: number): () => number {
 export const MAP_SPAN = 2 * R * 1.04;
 const PATH = 0.2;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
-const ORDER: Platform[] = ["tiktok", "instagram", "youtube", "facebook", "press"];
 
 /**
  * How far a post went, from 0 (nobody) to 1 (tens of millions).
@@ -101,13 +100,14 @@ export function layout(field: Field): Layout {
     return { post, x, z, rot, y: height(x, z), birth: birthOf.get(post.id)!, group: groupOf.get(post.id) ?? -1, reach, tall: tallOf(reach) };
   };
 
-  // The island is cut like a cake with wavy edges, one slice per network. A small network still gets a slice you can see.
+  // The island is cut like a cake with wavy edges, one slice per theme. A small theme still gets a slice you can see.
   const key = (x: number, z: number) => {
     const q = Math.hypot(x, z);
     return (Math.atan2(z, x) + 0.4 * Math.sin(q * 0.55) + 0.16 * Math.sin(x * 0.9 + 2) * Math.cos(z * 0.8) + Math.PI * 6) % (Math.PI * 2);
   };
-  const present = ORDER.filter((p) => posts.some((x) => x.platform === p));
-  const counts = present.map((p) => posts.filter((x) => x.platform === p).length);
+  const present = field.themes.filter((t) => t.postIds.length);
+  const themeOf = new Map(present.flatMap((t, i) => t.postIds.map((id) => [id, i] as const)));
+  const counts = present.map((t) => t.postIds.length);
   const weights = counts.map((c) => Math.max(c, n * 0.09));
   const sum = weights.reduce((a, b) => a + b, 0);
   const keys: number[] = [];
@@ -128,7 +128,7 @@ export function layout(field: Field): Layout {
   const plotAt = (x: number, z: number) => { const k = key(x, z); return Math.max(0, borders.findIndex((b, j) => j > 0 && k < b) - 1); };
 
   // Flower beds first: the other plants grow around them.
-  const wanted = field.groups.flatMap((g, group) => present.map((platform, plot) => ({ group, plot, list: g.postIds.map((id) => posts[Math.round(birthOf.get(id)! * n)]).filter((p) => p?.platform === platform).sort((a, b) => a.t - b.t) }))).filter((w) => w.list.length);
+  const wanted = field.groups.flatMap((g, group) => present.map((_, plot) => ({ group, plot, list: g.postIds.map((id) => posts[Math.round(birthOf.get(id)! * n)]).filter((p) => p && themeOf.get(p.id) === plot).sort((a, b) => a.t - b.t) }))).filter((w) => w.list.length);
   wanted.sort((a, b) => b.list.length - a.list.length);
   const beds: (Bed & { reach: number })[] = [];
   const tulips: Spot[] = [];
@@ -170,8 +170,8 @@ export function layout(field: Field): Layout {
       return Math.abs(dx * c - dz * s) < g.w / 2 + pad && Math.abs(dx * s + dz * c) < g.d / 2 + pad;
     });
 
-  // Everyone else stands alone in the garden of their network.
-  const free = present.map((p) => shuffle(posts.filter((x) => x.platform === p && !groupOf.has(x.id)), rnd));
+  // Everyone else stands alone in the garden of their theme.
+  const free = present.map((_, i) => shuffle(posts.filter((p) => themeOf.get(p.id) === i && !groupOf.has(p.id)), rnd));
   let room: { x: number; z: number }[][] = [];
   for (let density = 1.1; present.length && density < 12; density *= 1.2) {
     room = present.map(() => []);
@@ -206,7 +206,7 @@ export function layout(field: Field): Layout {
     if (present.length && Math.hypot(x, z) < R) { const m = mid[plotAt(x, z)]; m.x += x; m.z += z; m.n++; }
   }
   // The name of a garden stands well inside it: as far as possible from the paths, and close to its middle.
-  const plots = present.map((platform, i): Plot => {
+  const plots = present.map(({ id }, i): Plot => {
     const cx = mid[i].x / (mid[i].n || 1);
     const cz = mid[i].z / (mid[i].n || 1);
     let best = { x: cx, z: cz, score: -Infinity };
@@ -215,7 +215,7 @@ export function layout(field: Field): Layout {
       const score = Math.min(toPath(x, z), 2.2) - Math.hypot(x - cx, z - cz) * 0.35;
       if (score > best.score) best = { x, z, score };
     }
-    return { platform, count: counts[i], x: best.x, y: height(best.x, best.z), z: best.z };
+    return { id, x: best.x, y: height(best.x, best.z), z: best.z };
   });
 
   // Seen from `front`, bulbs stand side by side, on two levels, and never hide each other.
@@ -225,9 +225,14 @@ export function layout(field: Field): Layout {
   const across = (p: { x: number; z: number }) => p.x * ux + p.z * uz;
   const wish = field.groups.map((_, i) => { const mine = beds.filter((b) => b.group === i); return (mine.reduce((v, b) => v + across(b), 0) / (mine.length || 1)) * 0.7; });
   const at = line(wish, Math.min(2.9, 11 / Math.max(1, field.groups.length - 1)));
-  const rank = [...at].map((u, i) => ({ u, i })).sort((a, b) => a.u - b.u).reduce((m, o, k) => m.set(o.i, k), new Map<number, number>());
+  // The rock is narrow at the bottom: only bulbs near its middle hang low. Starting from the edges, close neighbours take turns.
+  const low = new Map<number, boolean>();
+  for (const i of [...at.keys()].sort((a, b) => Math.abs(at[b]) - Math.abs(at[a]))) {
+    const beside = [...low].filter(([j]) => Math.abs(at[j] - at[i]) < 3.6).sort(([a], [b]) => Math.abs(at[a] - at[i]) - Math.abs(at[b] - at[i]))[0];
+    low.set(i, Math.abs(at[i]) < 3.6 && !!beside && !beside[1]);
+  }
   const bulbs = field.groups.map((group, i): Bulb => ({
-    group, x: at[i] * ux, z: at[i] * uz, y: field.groups.length > 3 && rank.get(i)! % 2 ? -4.9 : -3.3,
+    group, x: at[i] * ux, z: at[i] * uz, y: low.get(i) ? -4.9 : -3.3,
     size: Math.min(1.7, 0.75 + 0.16 * Math.sqrt(group.postIds.length)),
   }));
   return { own, press, tulips, spacing, step, beds, bulbs, plots, front, map: { size, data } };

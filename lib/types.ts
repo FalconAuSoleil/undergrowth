@@ -30,6 +30,17 @@ export interface Found extends Post {
   video: { page: string } | { file: string } | null;
 }
 
+export interface Signs {
+  /** Posts that came within the busiest hour. */
+  hour: number;
+  /** True when that hour holds half of the group, and the rest of the story was much slower. */
+  rush: boolean;
+  /** Accounts that share a second text with each other, in another group. */
+  again: number;
+  /** Accounts that posted this text several times. */
+  repeat: number;
+}
+
 /** Posts from different people that share the same words, written or spoken. */
 export interface Group {
   id: string;
@@ -39,8 +50,12 @@ export interface Group {
   networks: Platform[];
   /** Two to five words, by Gemini. */
   name: string;
+  /** What the text says or asks, in one sentence, by Gemini. */
+  does: string;
   /** An ordinary reason for it, by Gemini. Connected is an observation, not a charge. */
   why: string;
+  /** What these accounts did besides sharing a text. Counts only. */
+  signs: Signs;
   /** Seconds between the first and the last post. */
   spread: number;
   views: number | null;
@@ -48,13 +63,14 @@ export interface Group {
   exhibit: [string, string];
 }
 
-export interface Story {
+/** One thing people talk about inside the story. */
+export interface Theme {
   id: string;
   title: string;
   postIds: string[];
 }
 
-export type VerdictKind = "own" | "mixed" | "same" | "thin";
+export type VerdictKind = "none" | "groups" | "thin";
 
 export interface Verdict {
   kind: VerdictKind;
@@ -94,7 +110,7 @@ export interface Field {
   plan: Plan;
   collectedAt: number;
   posts: Post[];
-  stories: Story[];
+  themes: Theme[];
   groups: Group[];
   networks: Network[];
   /** Posts collected, then set aside by Gemini because they are about something else. */

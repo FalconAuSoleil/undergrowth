@@ -9,6 +9,11 @@ uniform float uHover;
 uniform float uFocus;
 uniform float uPixel;
 uniform sampler2D uMap;
+/* One network alone: its number, and how far the change has gone. */
+uniform float uNet;
+uniform float uOnly;
+/* 1 when the posts that share their words are taken away. */
+uniform float uGone;
 ${HEIGHT_GLSL}
 /* Whole-number hash: float hashes round differently from one graphics card to the next, and clouds turn into tiles. */
 float cell(ivec2 p){
@@ -26,6 +31,7 @@ float noise3(vec3 p){
   float z = floor(p.z), f = p.z-z; f = f*f*(3.-2.*f);
   return mix(noise(p.xy+z*vec2(57.,113.)), noise(p.xy+(z+1.)*vec2(57.,113.)), f);
 }
+float shown(float net){ return mix(1., step(abs(net-uNet), .5), uOnly); }
 /* r = footpath, g = flower bed. */
 vec4 mapAt(vec2 p){ return texture2D(uMap, p/${MAP_SPAN.toFixed(3)}+.5); }
 /* Shadows of clouds drifting over the meadow. */

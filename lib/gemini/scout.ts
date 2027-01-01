@@ -26,8 +26,9 @@ export async function scout(request: string, now = Date.now()): Promise<Plan> {
     model: THINKER,
     thinking: "low",
     seconds: video ? 75 : 30,
-    system: `You prepare searches for a public tool that shows how far a story went on social networks, and whether people tell it in their own words. Today is ${today}.
+    system: `You prepare searches for a public tool that shows what people post about a story on social networks, and whether groups of accounts post the same text. Today is ${today}.
 - Queries go to the search boxes of TikTok, Instagram, Facebook, YouTube and Google News. Two to four plain words each, as people really type them, in the languages where the story lives. No operators, no quotes, no dates. Put the most useful query first.
+- When people disagree about the story, search both sides in the same way, with words that each side uses. One side alone gives a false picture.
 - hashtags: the ones people really use for this story, without #. Specific ones only.
 - Dates: if the story is a past event, its days, 21 at most. If it is current or undated, the last 7 days, ending today.
 - Stay neutral. Never assume that the story is true or false, and never name someone responsible. ${PLAIN}

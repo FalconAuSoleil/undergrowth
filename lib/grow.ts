@@ -1,10 +1,11 @@
 import { collect, LIVE, type Size } from "./collect";
 import { findGroups } from "./detect/groups";
+import { signsOf } from "./detect/impact";
 import { judge } from "./detect/verdict";
 import { explain } from "./gemini/explainer";
 import { hear } from "./gemini/listener";
 import { Refusal, scout } from "./gemini/scout";
-import { sortPosts } from "./gemini/sorter";
+import { sortPosts } from "./gemini/themes";
 import { maskHandles, roundly } from "./sources/privacy";
 import type { Field, Found, Group, GrowEvent, Network, Plan, Platform, Post } from "./types";
 import { total } from "./words";
@@ -34,20 +35,24 @@ export const trim = (posts: Found[], groups: Pick<Group, "postIds">[]): Post[] =
 /** From collected posts to a finished field. Shared by the live route and by the prepared examples. */
 export async function finish(slug: string, plan: Plan, collected: Found[], missing: Map<Platform, NonNullable<Network["missing"]>>, size: Size, say: (text: string) => void = () => {}): Promise<Field> {
   const found = [...collected].sort((a, b) => a.t - b.t);
-  say(`Gemini is reading ${found.length.toLocaleString("en-US")} posts.`);
-  const { stories, kept, dropped } = await sortPosts(plan, found);
-  const videos = Math.min(size.listen, kept.filter((p) => p.video).length);
+  const videos = Math.min(size.listen, found.filter((p) => p.video).length);
   if (videos) say(`Gemini is listening to ${videos} videos.`);
-  const heard = await hear(kept, size.listen, Math.min(size.seconds, 300));
+  const listened = await hear(found, size.listen, Math.min(size.seconds, 300));
+  say(`Gemini is reading ${found.length.toLocaleString("en-US")} posts to find the themes.`);
+  const { themes, kept: heard, dropped } = await sortPosts(plan, listened);
   say("Looking for posts with the same words.");
   const drafts = findGroups(heard);
   if (drafts.length) say("Gemini is looking for an ordinary reason.");
-  const groups = await explain(plan, drafts, heard);
+  const named = await explain(plan, drafts, heard);
+  // Every number on the page comes from the posts that leave the server, so that anyone can add them up again.
+  const posts = trim(heard, named);
+  const viewsOf = new Map(posts.map((p) => [p.id, p.views]));
+  const groups = named.map((g) => ({ ...g, views: total(g.postIds.map((id) => viewsOf.get(id) ?? null)), signs: signsOf(g, named, heard) }));
   const networks = ORDER.map((platform): Network => {
-    const mine = heard.filter((p) => p.platform === platform);
+    const mine = posts.filter((p) => p.platform === platform);
     return { platform, posts: mine.length, views: total(mine.map((p) => p.views)), likes: total(mine.map((p) => p.likes)), heard: mine.filter((p) => p.heard !== null).length, missing: missing.get(platform) ?? null };
   });
-  return { slug, plan, collectedAt: Date.now(), posts: trim(heard, groups), stories, groups, networks, dropped, verdict: judge(heard, groups) };
+  return { slug, plan, collectedAt: Date.now(), posts, themes, groups, networks, dropped, verdict: judge(posts, groups) };
 }
 
 export async function* grow(request: string): AsyncGenerator<GrowEvent> {

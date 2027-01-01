@@ -4,24 +4,20 @@ import { big, tiny } from "../lib/words";
 import { post } from "./make";
 
 const posts = (n: number, views: number | null = null) => Array.from({ length: n }, () => post({ views }));
-const group = (ps: ReturnType<typeof posts>, n: number) => [{ postIds: ps.slice(0, n).map((p) => p.id) }];
+const group = (ps: ReturnType<typeof posts>, hour = 1) => ({ postIds: ps.map((p) => p.id), signs: { hour, rush: hour > 2, again: 0, repeat: 0 } });
 
 describe("the result", () => {
   it("does not conclude from a handful of posts", () => expect(judge(posts(10), []).kind).toBe("thin"));
-  it("follows the share of posts with the same words", () => {
-    const ps = posts(100);
-    expect(judge(ps, []).kind).toBe("own");
-    expect(judge(ps, group(ps, 3)).kind).toBe("own");
-    expect(judge(ps, group(ps, 12)).kind).toBe("mixed");
-    expect(judge(ps, group(ps, 60)).kind).toBe("same");
+  it("says when there is no group", () => expect(judge(posts(30), [])).toMatchObject({ kind: "none", headline: "We found no group here", sentence: "All 30 posts use their own words." }));
+  it("gives the size of the groups, and tells a shared text from accounts that work together", () => {
+    const ps = posts(100, 100_000);
+    expect(judge(ps, [group(ps.slice(0, 4))])).toMatchObject({ own: 96, same: 4, headline: "One group shares the same text", sentence: "It has 400,000 views, 4% of the story." });
+    expect(judge(ps, [group(ps.slice(0, 4), 4)]).sentence).toBe("It has 400,000 views, 4% of the story. Its accounts seem to work together.");
+    expect(judge(ps, [group(ps.slice(0, 4), 4), group(ps.slice(10, 16))])).toMatchObject({ headline: "2 groups share the same texts", sentence: "They have 1 million views, 10% of the story. In one of them, the accounts seem to work together." });
   });
-  it("counts every post once, and news apart", () => {
+  it("counts posts when there are no views, and keeps news apart", () => {
     const ps = [...posts(40), post({ platform: "press" })];
-    expect(judge(ps, group(ps, 5))).toMatchObject({ own: 35, same: 5, press: 1 });
-  });
-  it("says how many times people watched", () => {
-    expect(judge(posts(30, 100_000), []).sentence).toBe("We found 30 posts on social networks. People watched them 3 million times.");
-    expect(judge(posts(30), []).sentence).toBe("We found 30 posts on social networks.");
+    expect(judge(ps, [group(ps.slice(0, 5))])).toMatchObject({ own: 35, same: 5, press: 1, sentence: "It made 5 of 40 posts." });
   });
   it("writes big numbers as people say them", () => {
     expect([950, 12_400, 1_250_000, 48_213_004, 2_000_000_000].map(big)).toEqual(["950", "12,000", "1.3 million", "48 million", "2 billion"]);

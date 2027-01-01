@@ -1,47 +1,49 @@
 # Undergrowth
 
-**Who is really talking about this?**
+**What do people post about this story? Is someone pushing it together? How big is it?**
 
-Type a news story, or paste a YouTube link. We find public posts about it on TikTok, Instagram, YouTube and Facebook. Each post becomes a flower on a 3D island, and each network has its own garden.
+Type a news story, or paste a YouTube link. We find public posts about it on TikTok, Instagram, YouTube and Facebook. Each post becomes a flower on a 3D island, and each theme has its own garden.
 
-- **Sunflowers**: people who use their own words.
-- **Tulips in rows**: three or more accounts that use the same words, written or spoken.
+- **Sunflowers**: people who post on their own.
+- **Tulips in rows**: a group. Three or more accounts that post the same text, written or spoken.
 - **Daisies**: news articles.
 - **A taller flower** was seen by more people.
 
-Then look underground. Posts with the same words share a root, even when they stand in different gardens.
+Then look underground. The accounts of a group share a root, even when they are on different networks.
 
 Made for *Build the future with the Gemini API: New Year Virtual Hackathon*, January 2027.
 
-## We show facts. We do not blame.
-
-- **Same words does not mean fake.** Fans, clubs and news pages share the same text every day. Each card gives an ordinary reason.
-- **Own words does not mean true.** It means that we found no one else with the same text.
-- **We never say who is responsible.** We say where a text was posted, by how many accounts, and how many people saw it.
-
-`test/words.test.ts` checks our own words: no accusing words, no long sentences.
-
 ## Three things to do
 
-1. **Search** a story. Gemini turns your words, or a video, into a search in several languages.
-2. **Look underground.** Click a bulb to read the shared text, and see how far it went.
-3. **Ask** a question. Gemini answers and moves the camera to the facts.
+1. **See the themes and their size.** Each garden shows its views, and how much of them comes from groups.
+2. **Look underground.** Click a bulb to see what a group did: how many accounts, how fast, on which networks, and how many views it has.
+3. **Remove the groups.** The tulips go away, and you see what is left of the story.
+
+You can also keep one network, or ask a question. Gemini answers and moves the camera to the facts.
+
+## We show what accounts did. We do not blame.
+
+- **A group is not always bad.** Unions, clubs and news pages work together too. Each card gives an ordinary reason.
+- **We cannot see why.** Posts can show that accounts work together. They cannot show what these accounts want, or who pays them. So we never say it.
+- **Own words does not mean true.** It means that we found no one else with the same text.
+
+`test/words.test.ts` checks our own words: no accusing words, no long sentences.
 
 ## What Gemini does
 
 | Role | Model | Job |
 | --- | --- | --- |
-| Scout | `gemini-helium` | Reads the request, or watches the YouTube video, and writes the search plan. It refuses to search for private people. |
-| Sorter | `gemini-helium`, `gemini-3.5-flash-lite` | Names what people talk about. Then it reads every post, and removes the ones about something else. |
+| Scout | `gemini-helium` | Reads the request, or watches the YouTube video, and writes the search plan, with the words of each side. It refuses to search for private people. |
 | **Listener** | `gemini-3.5-flash-lite` | Listens to the videos and writes down what people say, word for word. Sound only, first three minutes. |
-| Explainer | `gemini-helium` | Names each group and looks for an ordinary reason. It can remove a group when the shared words mean nothing. |
-| Guide | `gemini-helium` | Answers questions with function calls that move the 3D camera and open the cards. |
+| Sorter | `gemini-helium`, `gemini-3.5-flash-lite` | Finds the themes in what people write and say. Then it puts every post in a theme, and removes the ones about something else. |
+| Explainer | `gemini-helium` | Names each group, says what its text asks, and looks for an ordinary reason. It can remove a group when the shared words mean nothing. |
+| Guide | `gemini-helium` | Answers questions with function calls that move the 3D camera, open the cards, keep one network or remove the groups. |
 
 All calls use the Interactions API with `@google/genai`. Typed answers use a JSON schema and are checked again with Zod.
 
 **Gemini can remove a group. It can never add one.** A simple rule finds the groups, not a model: the same posts always give the same groups.
 
-## How we find the same words
+## How we find groups
 
 Two people can read the same text in two videos and write two different captions. Nobody sees it by scrolling. So we compare two things: what people **write**, and what they **say**.
 
@@ -51,7 +53,13 @@ Two people can read the same text in two videos and write two different captions
 - Every post must match the same central post. So a group cannot drift from one text to another.
 - News articles are never grouped. Newspapers print the same agency reports every day.
 
-The code is in `lib/detect/groups.ts`, and `test/groups.test.ts` shows each rule.
+A shared text alone is ordinary. We say that accounts **seem to work together** only when we also see one of these:
+
+- Half of the posts came within one hour, and the group was three times as sudden as the whole story.
+- Two or more of the accounts share another text too.
+- Two or more of the accounts posted the text several times.
+
+The code is in `lib/detect/`, and `test/groups.test.ts` and `test/impact.test.ts` show each rule.
 
 ## Where posts come from
 
@@ -68,6 +76,8 @@ A search costs about 0.45 $. Two brakes protect the bill: each run has its own m
 ## Limits
 
 - We see some of the public posts, not all of them. The numbers are **not** a share of the internet.
+- The search words decide what we find. When people disagree, we search the words of each side.
+- When you remove the groups, we subtract only their own views. We cannot know how many people saw other posts because of them.
 - We do not read private groups or X.
 - We miss a text that people change a lot, or translate.
 - On Instagram we only search video posts.
@@ -94,7 +104,7 @@ pnpm case paris-october-2026 --reuse    # read it again, no Apify cost
 ## Where things are
 
 ```
-lib/sources/   read each network     lib/detect/   find the same words
+lib/sources/   read each network     lib/detect/   find the groups and their size
 lib/gemini/    the five roles        lib/grow.ts   all the steps, streamed to the page
 world/         the 3D island         components/   the page around it
 ```

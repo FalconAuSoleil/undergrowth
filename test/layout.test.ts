@@ -19,10 +19,10 @@ describe.each([sample(), ...prepared].map((f) => [f.slug, f] as const))("island 
     expect([...l.own, ...l.press].some((t) => same.has(t.post.id))).toBe(false);
   });
   it("is the same island every time", () => expect(layout(field).tulips[1]).toEqual(l.tulips[1]));
-  it("puts the name of each network in its own garden", () => {
+  it("puts the name of each theme in its own garden", () => {
     for (const p of l.plots) {
       const near = [...all].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 5);
-      expect(near.filter((s) => s.post.platform === p.platform).length, p.platform).toBeGreaterThanOrEqual(3);
+      expect(near.filter((s) => field.themes.find((t) => t.id === p.id)!.postIds.includes(s.post.id)).length, p.id).toBeGreaterThanOrEqual(3);
     }
   });
   it("keeps bulbs apart as seen from the front", () => {
