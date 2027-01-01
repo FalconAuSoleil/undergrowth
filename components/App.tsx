@@ -108,7 +108,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
 
   const openCase = async (slug: string) => {
     const f = shown.current?.slug === slug ? shown.current : ((await (await fetch(`/cases/${slug}.json`)).json()) as Field);
-    setSay("Each flower is one real post.");
+    setSay("Each flower is one post.");
     open(f);
   };
 
@@ -129,7 +129,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
         if (e.type === "field") got = e.field;
       }
       if (!got) throw new Error("The search stopped before the end. Try again.");
-      setSay("Each flower is one real post.");
+      setSay("Each flower is one post.");
       open(got);
     } catch (e) {
       setTrouble((e as Error).message);
@@ -249,7 +249,7 @@ export function App({ cases }: { cases: CaseCard[] }) {
           {busy ? (
             <ol className="log paper" role="status">{log.map((l, i) => <li key={i} className={i === log.length - 1 ? "now" : ""}>{l}</li>)}</ol>
           ) : (
-            cases.length > 0 && <div className="chips paper"><span>Or try one of these:</span>{cases.map((c) => <button key={c.slug} className="link" onClick={() => void openCase(c.slug)}>{c.title}</button>)}</div>
+            cases.length > 0 && <div className="chips paper"><span>{cases.length === 1 ? "Or try this one:" : "Or try one of these:"}</span>{cases.map((c) => <button key={c.slug} className="link" onClick={() => void openCase(c.slug)}>{c.title}</button>)}</div>
           )}
         </section>
       )}
